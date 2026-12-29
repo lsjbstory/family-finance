@@ -1,0 +1,529 @@
+@use './styles/family-layout';
+
+.family-ui {
+.family-panel {
+    --gap:16px; --shadow:0 3px 14px #2024400c;
+    color:var(--text); overflow-wrap:anywhere; padding:12px 12px 48px;
+    width:100%; margin:0; container: family-panel / inline-size;
+    > .choices {margin-bottom:12px}
+    * {min-width:0}
+    button.link {height:auto;white-space:normal;display:inline-flex;align-items:center}
+}
+
+* { box-sizing: border-box; }
+& { margin: 0; font: 1rem/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+main {
+    --rail: 214px; --gap: clamp(14px, 2vw, 24px); --shadow: 0 3px 14px #2024400c;
+    color: var(--text); background: var(--subtle); min-height: 100vh; overflow-wrap: anywhere;
+    padding: var(--gap) var(--gap) 70px;
+}
+main * { min-width: 0; }
+button, input, select, textarea { font: inherit; max-width: 100%; color: inherit; border-radius: 8px; line-height: 1.45; }
+button { cursor: pointer; border: 0; background: var(--seed); color: var(--on-seed); padding: 10px 16px; font-weight: 550; min-height: 40px; }
+button:hover { filter: brightness(.94); }
+button:disabled { cursor: default; opacity: .55; }
+button:focus-visible, summary:focus-visible, input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.light, .link:hover { background: var(--soft); color: var(--brand); }
+button.link { padding: 7px 9px; color: var(--brand); background: transparent; }
+button.link:hover { background: var(--soft); }
+input, select, textarea { display: block; width: 100%; border: 1px solid var(--border); padding: 10px; background: var(--surface); font-size: 1rem; }
+input[type=checkbox] { display: inline-block; width: 18px; height: 18px; margin-right: 8px; vertical-align: middle; accent-color: var(--brand); }
+input[type=color] { display: inline-block; width: 54px; height: 38px; padding: 2px; vertical-align: middle; cursor: pointer; }
+input[type=month], input[type=date], input[type=datetime-local] { min-height: 44px; }
+input[readonly] { background: var(--subtle); }
+label { display: block; font-size: .92rem; }
+label input, label select { margin-top: 4px; }
+button svg { fill: currentColor; width: 23px; height: 23px; vertical-align: middle; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 1.45rem; }
+h2 { font-size: 1.12rem; }
+h3 { font-size: 1rem; margin-top: 14px; }
+small, p { display: block; font-weight: 400; color: var(--muted); }
+small { font-size: .87rem; }
+p { margin-block: 10px; }
+section, form, header, .summary > div { background: var(--surface); border-radius: 12px; padding: var(--gap); box-shadow: var(--shadow); }
+section + section { margin-top: var(--gap); }
+.row, header, .line, .choices, .period, .kind, .detail, .rank, .legend > div { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.choices, .period { justify-content: flex-start; gap: 8px; }
+.choices button, .period button { font-size: .92rem; padding: 8px 13px; }
+header { padding: 12px 18px; margin-bottom: var(--gap); gap: 4px 12px; }
+.user-tools { position: relative; }
+.tools .avatar { width: 42px; height: 42px; border: 1px solid var(--border); justify-content: center; background: var(--soft); color: var(--brand); border-radius: 50%; overflow: hidden; }
+.avatar img { width: 42px; max-width: none; height: 42px; object-fit: cover; }
+.user-menu { position: absolute; top: calc(100% + 6px); right: 0; width: min(225px, 78vw); z-index: 5; box-shadow: 0 6px 24px #20244024; padding: 12px; border: 1px solid var(--border); }
+.user-menu > :is(strong,small) { display: block; padding-inline: 9px; }
+.user-menu small { padding-bottom: 8px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.tools .user-menu button { gap: 12px; width: 100%; min-height: 44px; color: var(--text); }
+.personal select { padding: 6px; margin: 0; }
+.personal small { flex: 1 1 270px; }
+.personal iframe { width: 100%; flex: 1; min-height: 0; border: 0; background: var(--surface); }
+.family-icon { display: inline-block; vertical-align: middle; font-size: 25px; width: 26px; height: 26px; margin-right: 6px; object-fit: contain; }
+.badge-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.badge-field details { flex: 1 1 145px; margin: 0; }
+.badge-field details[open] { flex-basis: 100%; }
+.badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px,1fr)); max-height: 245px; overflow: auto; padding: 6px; }
+.badge-grid button { padding: 4px; background: var(--surface); font-size: 26px; line-height: 1; }
+.badge-grid button[aria-pressed=true] { background: var(--soft); box-shadow: inset 0 0 0 2px var(--accent); }
+.badge-grid img { width: 28px; height: 28px; object-fit: contain; }
+.tools { gap: 2px; margin-left: auto; }
+.tools button { padding-inline: 9px; display: flex; align-items: center; gap: 4px; }
+button.logo { display: flex; align-items: center; gap: 10px; font-size: 1.2rem; background: transparent; color: var(--text); padding: 0; }
+
+.swatch { border-radius: 50%; width: 36px; min-height: 36px; }
+.swatch[aria-pressed=true] { outline: 2px solid var(--text); outline-offset: 2px; }
+.palette { margin-bottom: var(--gap); }
+.palette .choices { margin: 10px 0; gap: 12px; }
+.intro { justify-content: flex-start; margin-bottom: 14px; }
+.intro .choices { margin-left: auto; }
+.period { margin-bottom: 18px; }
+.period input { width: auto; margin-left: auto; }
+.welcome, .grid, .summary, .fields, .metrics, .chart-grid { display: grid; gap: var(--gap); align-items: start; grid-template-columns: minmax(0,1fr) minmax(0,1.3fr); }
+.welcome { max-width:1080px; margin-inline:auto; grid-template-columns: 1.75fr minmax(360px,1fr); align-items: center; min-height: 75vh; }
+.welcome form { padding: clamp(24px, 3vw, 42px); }
+.welcome form > button { width: 100%; }
+.welcome .demo { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); text-align: center; }
+.demo small { display: block; }
+.demo .link { font-size: .9rem; }
+.auth-illustration__art { display: block; margin: auto; width: 95%; max-height: 68vh; }
+.auth-illustration__backdrop, .auth-illustration__soft, .auth-illustration__tint { fill: var(--seed); fill-opacity: .1; }
+.auth-illustration__paper { fill: var(--surface); stroke: var(--border); }
+.auth-illustration__accent { fill: var(--seed); }
+.auth-illustration__rule, .auth-illustration__muted, .auth-illustration__ink { fill: var(--muted); fill-opacity: .3; }
+.auth-illustration__fine { stroke: var(--border); }
+.auth-illustration__accent-outline { stroke: var(--seed); }
+.auth-illustration__on-accent { stroke: var(--on-seed); }
+.summary { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; align-items: stretch; }
+.summary strong { display: block; margin-top: 6px; font-size: clamp(1.15rem,1.8vw,1.65rem); }
+.summary > div:first-child { background: var(--seed); color: var(--on-seed); }
+.summary > div:first-child small { color: inherit; }
+.summary > div:nth-child(2) strong, .income { color: var(--income); }
+.summary > div:nth-child(3) strong, .expense { color: var(--expense); }
+.cash-line { margin: 12px 0 18px; }
+.overview { margin-bottom: var(--gap); align-items: stretch; }
+.overview section { margin: 0; }
+.calendar { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 4px; text-align: center; margin-top: 12px; }
+.calendar button { background: color-mix(in srgb,var(--seed) var(--heat),var(--surface)); color: var(--text); font-size: .9rem; padding: 6px 1px; min-height: 34px; }
+.calendar button:hover { outline: 1px solid var(--brand); }
+.rank { background: var(--surface); color: var(--text); width: 100%; padding: 10px 0; gap: 4px; font-size: .92rem; }
+.bar { display: block; width: 100%; height: 6px; background: var(--subtle); border-radius: 6px; }
+.bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.line { border-top: 1px solid var(--border); padding-top: 13px; margin-top: 13px; }
+.line > div:first-child { flex: 1 1 130px; }
+.line > :last-child:not(:only-child, small) { margin-inline-start: auto; text-align: end; }
+// Reserve the value's full width before distributing space to the label.
+.value-row { display: flex; align-items: center; gap: 8px; }
+.value-label {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-align: start;
+    + * { flex: none; white-space: nowrap; text-align: end; }
+}
+summary > .family-icon, .value-row > .family-icon { flex: none; }
+@container family-panel (max-width: 400px) {
+    .value-pair { font-size: .86rem; }
+}
+.family-panel button.link.value-label { display: block; white-space: nowrap; }
+.line > .value-label ~ small, .detail > .value-label ~ small { flex-basis: 100%; text-align: start; }
+.ledger input { margin-top: 14px; }
+.ledger .line > .value-row { flex-basis: 100%; }
+.ledger .line > .value-row + div { flex: 1 1 130px; }
+.ledger .line small { margin-top: 2px; }
+.ledger .right .link { padding-inline: 6px; font-size: .91rem; }
+dialog { border: 0; padding: 0; border-radius: 16px; width: min(600px,95%); max-height: 92dvh; color: inherit; overscroll-behavior: contain; }
+dialog::backdrop { background: #16172c66; }
+form { display: grid; gap: 14px; align-content: center; }
+section form { box-shadow: none; padding-inline: 0; }
+.kind button { flex: 1; }
+.fields { grid-template-columns: repeat(auto-fit,minmax(min(145px,100%),1fr)); align-items: end; gap: 12px; }
+.editor .more, form details { margin: 0; border: none; }
+.editor .more summary { padding: 0; color: var(--brand); }
+.editor .more select { margin-top: 10px; }
+.editor input[type=number] { font-weight: 600; }
+details { border-top: 1px solid var(--border); margin: 8px 0; }
+details details { margin-left: 12px; }
+summary { display: flex; align-items: center; flex-wrap: wrap; cursor: pointer; gap: 6px; padding: 12px 0; font-weight: 550; }
+summary::before { content: '›'; display: inline-block; color: var(--brand); font-size: 1.3rem; line-height: 1.2; }
+details[open] > summary::before { transform: rotate(90deg); }
+summary small { width: 100%; }
+.detail { width: 100%; background: var(--subtle); text-align: left; font-weight: 400; color: var(--text); margin: 5px 0; }
+.metrics { background: var(--soft); border-radius: 10px; padding: 16px; margin: 12px 0; grid-template-columns: repeat(auto-fit,minmax(min(135px,100%),1fr)); font-size: .9rem; gap: 12px; }
+.metrics b { font-size: 1.15rem; display: block; }
+.tabs { margin-bottom: 12px; }
+.receipt { padding: 10px 14px; background: var(--soft); color: var(--brand); border-radius: 8px; margin-top: 0; }
+.investment .warning, .investment-period .warning { color: var(--danger); }
+.investment a { color: var(--brand); }
+.investment input[type=file] { white-space: normal; }
+.chart { margin-block: 18px; }
+.chart select { width: auto; }
+.chart-grid { grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); align-items: center; }
+.chart .plot { display: block; width: 100%; height: 282px; }
+.legend > div { font-size: .88rem; padding-block: 5px; gap: 4px; }
+.legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; }
+.legend b { margin-left: auto; }
+[role=alert] { padding: 12px; background: var(--surface); border: 1px solid var(--danger); color: var(--danger); border-radius: 8px; }
+[role=status] { position: fixed; bottom: 15vh; left: 50%; transform: translateX(-50%); background: var(--brand); color: var(--surface); padding: 8px 16px; border-radius: 9px; }
+@media (min-width: 861px) {
+    .joined .logo { position: fixed; left: 24px; top: 24px; z-index: 3; }
+}
+@media (max-width: 1120px) {
+    main { --rail: 180px; }
+    .summary { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .chart-grid { grid-template-columns: 100%; gap: 0; }
+}
+@media (max-width: 860px) {
+    main { padding: 12px; }
+    .welcome, .grid { grid-template-columns: 100%; margin-top: 0; }
+    .welcome { min-height: auto; }
+    .welcome .auth-illustration { display: none; }
+    main:has(.welcome) header { flex-direction: column; background: transparent; box-shadow: none; padding-top: 5vh; text-align: center; }
+    main:has(.welcome) .tools { position: absolute; top: calc(8px + var(--ff-top-pad)); right: 8px; }
+    main:has(.welcome) button.logo { flex-direction: column; font-size: 1.4rem; }
+    main:has(.welcome) .logo img { width: 60px; height: 60px; }
+
+
+    .grid > .ledger { grid-row: 1; }
+    header { padding: 9px 10px; }
+    .personal .row { gap: 4px 8px; padding: 6px 10px; }
+    .personal label { flex: 1 1 145px; flex-direction: column; gap: 0; font-size: .83rem; }
+    .personal select { font-size: 1rem; padding: 2px; }
+    .personal small { font-size: .78rem; }
+    .notice { order: 3; width: 100%; font-size: .79rem; }
+    .tools button { padding-inline: 6px; }
+    button.logo { gap: 5px; font-size: 1rem; }
+    .logo img { width: 30px; height: 30px; }
+    .intro { gap: 6px 10px; }
+    .period input, .intro .choices { margin-left: 0; }
+    .intro h1 { font-size: 1.22rem; }
+    .summary { gap: 8px; }
+    .summary > div { padding: 12px; }
+    .summary strong { font-size: 1.02rem; }
+    .choices button, .period button { padding: 7px 10px; }
+    .chart .plot { height: 234px; }
+    .reports .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .chart .choices { gap: 4px; }
+    .chart .choices button { padding-inline: 7px; font-size: .84rem; }
+    dialog { margin: auto auto 0; width: 100%; max-width: 100%; border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+    .calendar { gap: 2px; }
+    details details { margin-left: 6px; }
+}
+@media (max-width: 359px) {
+    .summary { grid-template-columns: 100%; }
+    .tools { margin: 0; }
+    .tools button { padding: 4px; }
+}
+
+iframe.native { position:fixed; inset:0; width:100%; height:100%; border:0; background:var(--subtle); }
+
+}
+
+// Shared shell for login, invitation, finance, inventory and AA.
+:root {
+    --ff-room: var(--ff-height, 100dvh);
+    --ff-left-pad: env(safe-area-inset-left, 0px);
+    --ff-right-pad: env(safe-area-inset-right, 0px);
+    --ff-top-pad: env(safe-area-inset-top, 0px);
+    --ff-bottom-pad: env(safe-area-inset-bottom, 0px);
+}
+// An installed app can occupy the whole display during a change of orientation.
+// Keep two touch targets clear only when the compact viewport reports neither side.
+@media (display-mode: standalone) and (pointer: coarse) and (min-width: 440px) and (max-width: 1000px)
+       and (max-height: 720px) and (min-aspect-ratio: 5/8) and (max-aspect-ratio: 7/4) {
+    @container style(--ff-left-pad: 0px) and style(--ff-right-pad: 0px) {
+        body { --ff-right-pad: calc(2 * var(--ff-row)); }
+    }
+}
+#app {
+    position: relative;
+    margin-left: var(--ff-left-pad);
+    margin-right: var(--ff-right-pad);
+}
+// The view and its sheet/popover host now share one inset coordinate space.
+.ff-mobile #app :is(.sheet-modal, .popup, .safe-areas, .ios-edges) {
+    --f7-safe-area-left: 0px;
+    --f7-safe-area-right: 0px;
+    --f7-safe-area-outer-left: 0px;
+    --f7-safe-area-outer-right: 0px;
+}
+.family-ui {
+    min-width: 0;
+    main {
+        min-height: 100dvh;
+        padding-top: max(var(--gap), var(--ff-top-pad));
+    }
+    .family-panel, main {
+        padding-bottom: max(3rem, var(--ff-bottom-pad) + 1rem);
+    }
+    form, .welcome, .family-panel, .grid, .fields, .detail, .line {
+        min-width: 0;
+        max-width: 100%;
+    }
+    form { grid-template-columns: minmax(0,1fr); }
+    dialog[open] {
+        position: fixed;
+        inset: auto var(--ff-right-pad) auto var(--ff-left-pad);
+        max-width: calc(100% - var(--ff-left-pad) - var(--ff-right-pad));
+        height: fit-content;
+        max-height: calc(var(--ff-room) - var(--ff-top-pad) - 1rem);
+        top: calc(var(--ff-top, 0px) + (var(--ff-room) + var(--ff-top-pad)) / 2);
+        transform: translateY(-50%);
+        margin: 0 auto;
+        overflow: auto;
+        scroll-padding-block: 1rem;
+    }
+}
+.family-data, .family-fields {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    :is(input, select, textarea) { max-width: 100%; box-sizing: border-box; }
+}
+@media (max-width: 860px), (orientation: landscape) and (max-height: 540px) {
+    .family-ui {
+        main, .family-panel, dialog[open] {
+            padding-inline: 12px;
+        }
+        .family-panel { --gap: clamp(10px, 3vw, 16px); }
+        dialog[open] {
+            top: calc(var(--ff-top, 0px) + var(--ff-room));
+            transform: translateY(-100%);
+            width: 100%;
+            padding-bottom: var(--ff-bottom-pad);
+        }
+        .welcome form { padding: clamp(14px, 4vw, 24px); }
+        .choices, .period, .kind { gap: 6px; }
+        .choices button, .kind button { white-space: normal; height: auto; }
+    }
+}
+@media (max-width: 440px) {
+    .family-ui {
+        .fields, .grid, .chart-grid { grid-template-columns: minmax(0,1fr); }
+        .toolapp .toolhero b { font-size: clamp(1.2rem,6vw,1.85rem); }
+    }
+
+}
+
+// Vuetify desktop including a window resized after login.
+.ff-desktop {
+    .layout-content-wrapper, .layout-page-content, .page-content-container,
+    .v-window-item, .v-window__container, .v-card-item__content,
+    .dialog-content-container > .dialog-form, .dialog-layout-card .v-col { min-width: 0; }
+    .ff-page-card { min-height: max(0px, var(--ff-room) - var(--ebk-navbar-height) - 2 * var(--ebk-page-gutter)); }
+    .v-dialog:not(.v-dialog--fullscreen) > .v-overlay__content {
+        --ff-edge: clamp(6px, 2vmin, 24px);
+        max-width: calc(100% - 2 * var(--ff-edge));
+        max-height: calc(var(--ff-room) - 2 * var(--ff-edge));
+        margin: var(--ff-edge);
+    }
+    .v-dialog .dialog-layout-card {
+        min-height: 0;
+        .dialog-layout-card-title > .d-flex { flex-wrap: wrap; }
+        > .v-card-text.overflow-y-auto { min-height: 0; overscroll-behavior: contain; }
+        > .v-card-text:not(.overflow-y-auto):last-child { flex: 0 0 auto; max-height: 32dvh; overflow: auto; }
+    }
+    .v-table__wrapper { max-width: 100%; overflow: auto; }
+    .account-card {
+        .account-toolbar, .account-toolbar > div.d-flex { flex-wrap: wrap; row-gap: 6px; }
+        .account-toolbar > :last-child { margin-inline-start: auto !important; max-width: 100%; }
+        .account-balance { white-space: nowrap; flex: none; }
+    }
+    @media (hover: none), (max-width: 760px) {
+        .account-card .account-toolbar .hover-display { display: inline-flex; }
+    }
+    @media (max-width: 760px) {
+        --ebk-page-gutter: 8px;
+        .navbar-content-container { padding-inline: 6px; }
+        .account-card > .v-card-text, .dialog-layout-card > .v-card-text { padding-inline: 10px; }
+        .account-card .account-toolbar .v-btn { padding-inline: 6px; }
+        .account-card .account-toolbar > :last-child { flex-basis: 100%; text-align: end; justify-content: end; }
+        .title-and-toolbar { white-space: normal; gap: 6px; }
+        .title-and-toolbar .v-btn { margin-inline-start: 0 !important; }
+
+    }
+    @media (max-height: 440px) {
+        .v-dialog .dialog-layout-card { overflow-y: auto; }
+        .v-dialog .dialog-layout-card > .v-card-text { flex: none; max-height: none; }
+    }
+}
+
+// Framework7 retains the vertical insets for mobile pages.
+.ff-mobile {
+    .dialog, .popover, .sheet-modal {
+        max-width: 100%;
+        max-height: calc(var(--ff-room) - var(--ff-top-pad) - var(--ff-bottom-pad));
+    }
+    .dialog { overflow-y: auto; overscroll-behavior: contain; }
+    body { background-color: var(--f7-page-bg-color); }
+    @media (min-width: 440px) and (max-height: 720px) and (max-aspect-ratio: 7/4) {
+        .home-summary-card > .card-header { padding-top: clamp(10px, 5dvh, 60px) !important; }
+    }
+    @media (orientation: landscape) and (min-width: 760px) and (min-height: 540px) {
+        .mobile-overview-dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, max(22rem, 40%)), 1fr));
+            gap: 16px;
+            padding-inline: 16px;
+            > .mobile-overview-dashboard-item {
+                min-width: 0;
+                margin-block-start: 0 !important;
+                > .card, > .list { margin-inline: 0; }
+                .home-summary-card { height: 100%; display: flex; align-items: end; }
+            }
+        }
+    }
+    @media (min-width: 600px) and (min-height: 540px) {
+        .page-content:has(.transaction-edit-amount) {
+            max-width: 640px;
+            margin-inline: auto;
+        }
+    }
+    @media (min-width: 440px) and (max-aspect-ratio: 7/4) {
+        .statistics-pie-chart {
+            --chart-room: calc(var(--ff-room) - var(--ff-top-pad) - var(--ff-bottom-pad)
+                - var(--f7-navbar-height) - var(--f7-toolbar-height));
+            > .pie-chart {
+                display: block;
+                margin-inline: auto;
+                width: min(100% - 48px, 400px, max(160px, var(--chart-room) - 174px));
+            }
+            @media (orientation: landscape) and (min-width: 540px) {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                align-items: center;
+                padding-block: 12px;
+                > .pie-chart { width: min(100% - 24px, 380px, max(150px, var(--chart-room) - 94px)); }
+                .pie-chart-toolbox { align-items: center; }
+                .pie-chart-toolbox-button { min-width: 44px; min-height: 44px; justify-content: center; }
+                .pie-chart-toolbox-info { min-width: 0; overflow-wrap: anywhere; }
+                .pie-chart-selected-item-info {
+                    display: grid;
+                    grid-template-columns: minmax(0, 1fr) auto;
+                    align-items: center;
+                    white-space: normal;
+                    > span:first-child { grid-column: 1 / -1; }
+                    > span + span { padding-inline-start: 0; }
+                }
+            }
+        }
+    }
+    .page-content { scroll-padding-block: var(--f7-navbar-height) calc(1rem + var(--ff-bottom-pad)); }
+    @media (max-width: 420px) {
+        .navbar .app-switcher { font-size: 15px; padding-inline: 2px; }
+    }
+}
+
+// A row has 20px of text and equal padding above/below. Extra lines add 20px.
+:root {
+    --ff-row: 40px;
+    --ff-line: 20px;
+    --ff-gap: 8px;
+}
+.ff-mobile { --ff-row: 44px; }
+@media (pointer: coarse), (max-width: 760px) {
+    :root { --ff-row: 44px; }
+}
+.ff-desktop .layout-vertical-nav .nav-items {
+    > .v-btn, .btn-vertical-group > .v-btn, > .nav-link > a, .v-select {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        margin-inline: 0;
+    }
+    > .v-btn, .btn-vertical-group > .v-btn, > .nav-link > a {
+        min-height: var(--ff-row);
+        height: auto;
+        line-height: var(--ff-line);
+        padding: calc((var(--ff-row) - var(--ff-line)) / 2) 12px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .btn-vertical-group > .v-btn {
+        padding-block: calc((var(--ff-row) - var(--ff-line)) / 2 - 1px);
+    }
+    .v-btn__content, .nav-item-title {
+        min-width: 0;
+        white-space: normal;
+        line-height: var(--ff-line);
+    }
+    .v-select .v-field {
+        --v-input-control-height: var(--ff-row);
+        --v-field-input-padding-top: 0px;
+        --v-field-input-padding-bottom: 0px;
+        min-height: var(--ff-row);
+    }
+    .v-select .v-field__input { align-items: center; }
+    &.account-category-tabs .nav-link {
+        height: auto;
+        .nav-item-title > * {
+            white-space: normal !important;
+            overflow-wrap: anywhere;
+            line-height: var(--ff-line) !important;
+        }
+    }
+}
+.family-ui {
+    .family-panel, main {
+        textarea,
+        .choices > button:not(.swatch), .kind > button, .period > button, form > button:not(.link) {
+            box-sizing: border-box;
+            min-height: var(--ff-row);
+            line-height: var(--ff-line);
+            padding-block: calc((var(--ff-row) - var(--ff-line)) / 2 - 1px);
+            height: auto;
+        }
+        .choices:has(> button):not(:has(> :not(button))), .kind {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(8rem,100%),1fr));
+            gap: var(--ff-gap);
+            align-items: stretch;
+            grid-auto-rows: 1fr;
+            > button { width: 100%; justify-content: center; white-space: normal; }
+            &.inventory-filters {
+                grid-template-columns: repeat(6, minmax(0,1fr));
+                > button { padding-inline: 4px; }
+                @container tools (max-width: 520px) {
+                    grid-template-columns: repeat(3, minmax(0,1fr));
+                }
+            }
+            &.activity-actions {
+                @container tools (max-width: 404px) {
+                    grid-template-columns: minmax(0,1fr);
+                }
+            }
+        }
+        .period > button { flex: 1 1 4rem; }
+        .period > input { flex: 1 1 10rem; }
+    }
+    .family-panel > .choices { width: 100%; }
+    .toolapp { container: tools / inline-size; width: 100%; }
+}
+.ff-mobile .list .item-inner { min-height: max(var(--f7-list-item-min-height,44px),var(--ff-row)); }
+
+// Isolate native controls from Framework7's full-width button and input resets.
+.ff-mobile .family-ui {
+    :is(.row, .line, .intro, .detail, .right, .period) button { width: auto; }
+    input:not([type=checkbox],[type=radio],[type=color],[type=file]), select, textarea {
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding-inline: 10px;
+        font-size: 16px;
+    }
+
+    select { padding-inline-end: 36px; }
+    input[readonly] { background-color: var(--subtle); }
+}
+.family-ui .toolapp > .row:first-child {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+    gap: 4px;
+    > :first-child { justify-self: start; }
+    > :last-child { justify-self: end; }
+    > button { width: auto; padding-inline: 8px; line-height: var(--ff-line); }
+    > h2 { text-align: center; max-width: 10em; }
+    @container tools (max-width: 360px) {
+        > h2 { font-size: 1rem; max-width: 6em; }
+        > button { padding-inline: 4px; font-size: .875rem; }
+    }
+}

@@ -1,0 +1,37 @@
+name: family-finance
+services:
+  family-finance:
+    image: lsjbstory/family-finance:1.0
+    container_name: family-finance
+    pull_policy: missing
+    restart: unless-stopped
+    network_mode: bridge
+    ports:
+      - "8072:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      TZ: Asia/Shanghai
+      EBK_DATABASE_HOST: "${DB_ADDRESS:-host.docker.internal:3307}"
+      EBK_DATABASE_NAME: "${DB_NAME:-family_finance}"
+      EBK_DATABASE_USER: "${DB_USER:-family_finance}"
+      EBK_DATABASE_PASSWD: "${DB_PASSWORD:?请设置专用数据库密码}"
+      FF_AUTO_SETUP: "1"
+      FF_ADMIN_INITIAL: "${INITIAL_PASSWORD:-}"
+      # 邮件功能需要完整填写以下选项后启用
+      # EBK_SERVER_ROOT_URL: "https://finance.example.org/"
+      # EBK_MAIL_ENABLE_SMTP: "true"
+      # EBK_MAIL_SMTP_HOST: "smtp.example.org:465"
+      # EBK_MAIL_SMTP_USER: "sender@example.org"
+      # EBK_MAIL_SMTP_PASSWD: "${SMTP_PASSWORD}"
+      # EBK_MAIL_FROM_ADDRESS: "sender@example.org"
+      # EBK_USER_ENABLE_EMAIL_VERIFY: "true"
+      # EBK_AUTH_ENABLE_FORGET_PASSWORD: "true"
+    volumes:
+      - ./data:/app/data
+      - ./storage:/app/storage
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp

@@ -1,0 +1,5 @@
+DB_ADDRESS=host.docker.internal:3307
+DB_NAME=family_finance
+DB_USER=family_finance
+DB_PASSWORD=
+INITIAL_PASSWORD=
