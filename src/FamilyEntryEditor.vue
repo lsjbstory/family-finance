@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { financialName } from './lib/familyIdentity';
 import FamilyIcon from './FamilyIcon.vue';
 import { computed, ref } from 'vue';
 import { familyMinute, type Book, type Entry } from './lib/family';
@@ -185,7 +186,7 @@ function submit() {
             </select>
         </template>
         <label v-if="kind === 'expense' && mode !== 'refund'">受益人
-            <select v-model="owner"><option value="0">未分配</option><option value="-1">家庭共同</option><option v-for="m in book.members" :key="m.id" :value="m.id">{{ m.name }}</option></select>
+            <select v-model="owner"><option value="0">未分配</option><option value="-1">家庭共同</option><option v-for="m in book.members" :key="m.id" :value="m.id">{{ financialName(m) }}</option></select>
         </label>
         <label v-if="assets.length && kind!=='transfer' && (!mode || mode==='split')">关联实物资产
             <select v-model="assetId"><option value="0">不关联</option><option v-for="a in assets" :key="a.id" :value="a.id">{{ a.name }}{{ a.sold?' · 已处置':'' }}</option></select>

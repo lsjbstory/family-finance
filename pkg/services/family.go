@@ -38,7 +38,10 @@ func WithFamily[T any](c core.Context, uid int64, req T, action func(*FamilySess
 		f := &FamilySession{ctx: c, db: db, sess: sess, uid: uid}
 		// Lock the administrator before the first consistent read on MariaDB.
 		// Concurrent confirmations then see the committed accounts of the first request.
-		if opening, ok := any(req).(OpeningRequest); ok && opening.Confirm != "" {
+		opening, _ := any(req).(OpeningRequest)
+		_, rename := any(req).(models.FamilyRealNameRequest)
+		_, adding := any(req).(models.FamilyMemberRequest)
+		if opening.Confirm != "" || rename || adding {
 			if session, ok := sess.(*datastore.XOrmSession); ok && session.Engine().DriverName() == "mysql" {
 				session.ForUpdate()
 			}
@@ -104,6 +107,40 @@ func (f *FamilySession) Create(req models.FamilyNameRequest) (any, error) {
 func validMemberName(n string) bool {
 	return strings.TrimSpace(n) != "" && strings.TrimSpace(n) != "家庭共同" && len([]rune(n)) <= 32
 }
+
+// Admin writes and opening confirmations serialize on the same member row.
+func (f *FamilySession) checkRealName(id int64, name string) error {
+	if !validMemberName(name) || name == "家庭共用" || strings.ContainsAny(name, "\r\n\t") {
+		return errs.ErrParameterInvalid
+	}
+	exists, err := f.sess.Where("family_id=? AND member_id<>? AND real_name=?", f.me.FamilyId, id, name).Exist(&models.FamilyMember{})
+	if err != nil {
+		return err
+	}
+	if exists {
+		return errs.ErrParameterInvalid
+	}
+	return nil
+}
+
+// This operation can update the founder without granting a self-permission change.
+func (f *FamilySession) SetRealName(req models.FamilyRealNameRequest) (any, error) {
+	if !f.me.Admin || f.me.ReadOnly {
+		return nil, errFamilyDenied
+	}
+	m, err := f.member(req.MemberId)
+	if err != nil {
+		return nil, err
+	}
+	name := strings.TrimSpace(req.RealName)
+	if err = f.checkRealName(m.MemberId, name); err != nil {
+		return nil, err
+	}
+	m.RealName = name
+	_, err = f.sess.ID(m.MemberId).Where("family_id=?", f.me.FamilyId).Cols("real_name").Update(m)
+	return true, err
+}
+
 func (f *FamilySession) AddMember(req models.FamilyMemberRequest) (any, error) {
 	if !f.me.Admin {
 		return nil, errFamilyDenied
@@ -116,6 +153,12 @@ func (f *FamilySession) AddMember(req models.FamilyMemberRequest) (any, error) {
 		return nil, errs.ErrParameterInvalid
 	}
 	m := models.FamilyMember{MemberId: id, FamilyId: f.me.FamilyId, Name: strings.TrimSpace(req.Name)}
+	if req.RealName != "" {
+		m.RealName = strings.TrimSpace(req.RealName)
+		if err := f.checkRealName(id, m.RealName); err != nil {
+			return nil, err
+		}
+	}
 	if err := f.setAccess(&m, req.FamilyAccess); err != nil {
 		return nil, err
 	}

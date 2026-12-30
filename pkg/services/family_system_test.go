@@ -29,7 +29,7 @@ func TestCommunityAdmin(t *testing.T) {
 }
 func TestOpeningMemberAliases(t *testing.T) {
 	b := fixtureOpening(t)
-	people := []models.FamilyMember{{MemberId: 11, Name: "测试甲"}, {MemberId: 12, Name: "测试乙"}, {MemberId: 13, Name: "测试丙"}, {MemberId: 14, Name: "测试丁"}}
+	people := []models.FamilyMember{{MemberId: 11, Name: "昵称", RealName: "测试甲"}, {MemberId: 12, Name: "昵称", RealName: "测试乙"}, {MemberId: 13, Name: "昵称", RealName: "测试丙"}, {MemberId: 14, Name: "昵称", RealName: "测试丁"}}
 	b = changeOpening(t, b, "期初采集", "D6", "测试丁")
 	p := parseOpening(b, people)
 	require.Empty(t, p.Problems)

@@ -380,6 +380,7 @@ func startWebServer(c *core.CliContext) error {
 			}
 			family.POST("/member.json", bindApi(api.FamilyMember, config, core.USER_TOKEN_TYPE_NORMAL))
 			family.POST("/invite.json", bindApi(api.FamilyInvite, config, core.USER_TOKEN_TYPE_NORMAL))
+			family.POST("/real-name.json", bindApi(api.FamilyRealName, config, core.USER_TOKEN_TYPE_NORMAL))
 			family.POST("/permission.json", bindApi(api.FamilyPermission, config, core.USER_TOKEN_TYPE_NORMAL))
 			family.POST("/preference.json", bindApi(api.FamilyPreference, config, core.USER_TOKEN_TYPE_NORMAL))
 			family.POST("/account.json", bindApi(api.FamilyAccount, config, core.USER_TOKEN_TYPE_NORMAL))

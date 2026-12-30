@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { financialName, financialLabel } from './lib/familyIdentity';
 import {computed,ref} from 'vue';
 import {familyMinute,type Book} from './lib/family';
 import {day,label,money,sum} from './lib/familyLedger';
@@ -104,7 +105,7 @@ function save(){
             <div class="row"><h3>{{ form.kind }}</h3><button type="button" class="link" @click="editing=undefined">取消</button></div>
             <label>名称<input v-model.trim="form.name" maxlength="64" required></label>
             <template v-if="form.kind==='保单'">
-                <label>被保人<select v-model="form.member" required><option v-for="m in book.members" :key="m.id" :value="m.id">{{ m.name }}</option></select></label>
+                <label>被保人<select v-model="form.member" required><option v-for="m in book.members" :key="m.id" :value="m.id">{{ financialName(m) }}</option></select></label>
                 <label>险种<input v-model.trim="form.mode" maxlength="32" required></label>
                 <label>缴费统计起点<input type="date" v-model="form.since"></label>
                 <label>退保生效日<input type="date" v-model="form.stop" :min="form.start"></label>
@@ -155,7 +156,7 @@ function save(){
         <template v-for="{id,data:d,revision} in records" :key="id">
             <details v-if="!form">
                 <summary><span class="value-label">{{ d.kind }} · {{ d.name }}</span><span>{{ d.kind==='保单'?policyStatus(d):d.end&&d.end<today?'已到期':d.start }}</span></summary>
-                <p>{{ book.members.find(m=>m.id===d.member)?.name }} {{ book.accounts.find(a=>a.id===d.account)?.name }} {{ d.mode }} · {{ money(d.amount) }} 元 · {{ d.start }} 至 {{ d.stop||d.end||'长期' }}</p>
+                <p>{{ financialLabel(book.members, d.member) }} {{ book.accounts.find(a=>a.id===d.account)?.name }} {{ d.mode }} · {{ money(d.amount) }} 元 · {{ d.start }} 至 {{ d.stop||d.end||'长期' }}</p>
                 <p v-if="d.kind==='授信'">关联提款 {{ records.filter(r=>r.data.parent===id).map(r=>r.data.name).join('、')||'暂无' }} · 授信到期不冲销欠款</p>
                 <p v-if="d.kind==='保单'">保费 {{ money(paid(d,'保费')) }} · 理赔 {{ money(paid(d,'医疗报销')+paid(d,'保险赔付')) }} · 保险返还 {{ money(paid(d,'保险返还')) }} · 退保收入 {{ money(paid(d,'退保收入')) }}</p>
                 <p v-if="d.kind==='对账'">总额与明细差 {{ money(d.amount-sum(d.lines,l=>l.amount)) }} 元</p>

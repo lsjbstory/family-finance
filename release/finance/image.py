@@ -14,7 +14,10 @@ for folder, name in ((web, 'public'), (base/'templates', 'templates')):
             files['app/'+name+'/'+f.relative_to(folder).as_posix()] = f
 assert program.read_bytes()[:4] == b'\x7fELF' and program.read_bytes()[18:20] == b'\x3e\x00'
 for page in ('index','desktop','mobile','family'):
-    assert 'Family Finance V1.0' in (web/(page+'.html')).read_text()
+    html = (web/(page+'.html')).read_text()
+    assert '<title>Family Finance</title>' in html
+    for icon in ('lsjb-tab-16-33e4108b.png', 'lsjb-tab-32-66a558c3.png'):
+        assert '/img/'+icon in html and (web/'img'/icon).is_file()
 
 def add(tar, name, data, mode=0o644):
     info = tarfile.TarInfo(name)

@@ -67,7 +67,7 @@ async function confirmImport() {
 <template>
     <details class="opening">
         <summary>Excel 期初建账</summary>
-        <p>先添加家庭成员，在 Excel「导入设置」填入对应姓名。选择文件后只预览，确认后才写入。</p>
+        <p>先在成员与权限中补齐真实姓名。Excel「导入设置」和「期初采集」归属填写真实姓名，共有账户填“家庭共同”。选择文件后只预览，确认后才写入。</p>
         <label><input type="checkbox" v-model="tidy" :disabled="busy" @change="result=undefined;encoded='';checked=false">首次建账时隐藏表格以外的未使用默认分类</label>
         <small>仅适用于还没有账户、预设分类未经修改的账本。导入后仍可在分类设置中恢复。</small>
         <label>选择 FF-OPEN-1 模板

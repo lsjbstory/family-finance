@@ -9,6 +9,7 @@ type FamilyMember struct {
 	MemberId         int64  `xorm:"PK"`
 	FamilyId         int64  `xorm:"UNIQUE(family_name) NOT NULL"`
 	Name             string `xorm:"VARCHAR(32) UNIQUE(family_name) NOT NULL"`
+	RealName         string `xorm:"VARCHAR(32) NOT NULL DEFAULT ''"`
 	Uid              *int64 `xorm:"UNIQUE"`
 	Admin            bool
 	Scope            string
@@ -38,7 +39,13 @@ type FamilyAccess struct {
 	Disabled   bool     `json:"disabled"`
 }
 
+type FamilyRealNameRequest struct {
+	FamilyMemberIdRequest
+	RealName string `json:"realName" binding:"required,notBlank,max=32"`
+}
+
 type FamilyMemberRequest struct {
+	RealName string `json:"realName" binding:"max=32"`
 	FamilyNameRequest
 	FamilyAccess
 }

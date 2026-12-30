@@ -22,6 +22,7 @@ var (
 	FamilyJoin          = familyHandler((*services.FamilySession).Join)
 	FamilyMember        = familyHandler((*services.FamilySession).AddMember)
 	FamilyInvite        = familyHandler((*services.FamilySession).Invite)
+	FamilyRealName      = familyHandler((*services.FamilySession).SetRealName)
 	FamilyPermission    = familyHandler((*services.FamilySession).SetPermission)
 	FamilyAccount       = familyHandler((*services.FamilySession).AddAccount)
 	FamilyPreference    = familyHandler((*services.FamilySession).SetDefaultAccount)

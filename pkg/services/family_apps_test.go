@@ -244,4 +244,96 @@ func TestFamilyApps(t *testing.T) {
 			return nil
 		}))
 	})
+	t.Run("household stock assignment", func(t *testing.T) {
+		require.NoError(t, db.DoTransaction(nil, func(s datastore.DatabaseSession) error {
+			for _, m := range []models.FamilyMember{{FamilyId: 1, MemberId: 31, Name: "小七", RealName: "测试真名", Scope: "none"}, {FamilyId: 99, MemberId: 32, Name: "外部", Scope: "none"}} {
+				_, err := s.Insert(&m)
+				if err != nil {
+					return err
+				}
+			}
+			return nil
+		}))
+		input := Req{Action: "stock", Name: "测试文具", Quantity: 1, Unit: "件", State: "在用", Place: "书房", Assignment: &models.StockAssignment{Buyer: "1", Users: []string{"31", "1"}}}
+		input.Id = id(act(1, input, false))
+		input.Revision = 1
+		get := func() models.FamilyStock {
+			res := act(1, Req{Action: "list"}, false).(core.O)
+			require.Len(t, res["directory"], 2)
+			for _, entry := range res["directory"].([]core.O) {
+				require.NotContains(t, entry, "realName")
+			}
+			for _, item := range res["items"].([]models.FamilyStock) {
+				if item.Id == input.Id {
+					return item
+				}
+			}
+			t.Fatal("missing item")
+			return models.FamilyStock{}
+		}
+		require.Equal(t, *input.Assignment, get().Assignment)
+		for _, bad := range []*models.StockAssignment{{Buyer: "32"}, {Users: []string{"32"}}, {Users: []string{"31", "31"}}, {Users: []string{"031"}}} {
+			input.Assignment = bad
+			act(1, input, true)
+		}
+		input.Assignment = nil
+		act(1, input, false)
+		require.Equal(t, "1", get().Assignment.Buyer)
+		input.Revision++
+		input.Assignment = &models.StockAssignment{Users: []string{}}
+		act(1, input, false)
+		require.Empty(t, get().Assignment.Users)
+		require.Empty(t, get().Assignment.Buyer)
+	})
+	t.Run("guest roster stays in one activity", func(t *testing.T) {
+		event := id(act(1, Req{Action: "create", Name: "虚构露营", Parties: []models.FamilyParty{{Name: "甲家", People: []string{"甲"}}, {Name: "乙家", People: []string{"乙"}}, {Name: "丙家", People: []string{"丙"}}}}, false))
+		code := act(1, Req{Action: "guestInvite", Id: event, Revision: 1, Party: 1, Alias: "乙"}, false).(string)
+		g := models.FamilyGuestRequest{Action: "open", Device: strings.Repeat("c", 64), Code: code}
+		guest := func(ok bool) models.FamilyActivity {
+			res, err := OpenFamilyGuest(nil, g)
+			if !ok {
+				require.Error(t, err)
+				return models.FamilyActivity{}
+			}
+			require.NoError(t, err)
+			v := res.(core.O)
+			require.NotContains(t, v, "directory")
+			require.NotContains(t, v, "items")
+			return v["activity"].(models.FamilyActivity)
+		}
+		guest(true)
+		g.Action = "roster"
+		g.Revision = 1
+		g.People = []string{"乙", "乙"}
+		guest(false)
+		g.People = []string{"乙", "小乙"}
+		a := guest(true)
+		require.Equal(t, []string{"甲"}, a.Parties[0].People)
+		require.Equal(t, g.People, a.Parties[1].People)
+		require.Equal(t, []string{"丙"}, a.Parties[2].People)
+		guest(false)
+		act(1, Req{Action: "favorite", Id: event, Favorite: true}, false)
+		saved := false
+		for _, p := range act(1, Req{Action: "list"}, false).(core.O)["activities"].([]core.O) {
+			if p["activity"].(models.FamilyActivity).Id == event {
+				saved = p["favorite"].(bool)
+			}
+		}
+		require.True(t, saved)
+		fee := &models.FamilyCharge{Name: "门票", Date: "2025-01-02", Amount: 600, PaidBy: 0, Included: [][]string{{"甲"}, {"乙", "小乙"}, {"丙"}}, Shares: []int64{200, 300, 100}, Exact: [][]int64{{200}, {300, 0}, {100}}}
+		act(1, Req{Action: "charge", Id: event, Revision: 2, Charge: fee}, false)
+		g.Revision = 3
+		g.People = []string{"乙"}
+		guest(false)
+		g.People = []string{"乙", "小乙", "新参加人"}
+		a = guest(true)
+		require.Equal(t, fee.Exact, a.Charges[0].Exact)
+		require.Equal(t, fee.Included, a.Charges[0].Included)
+		act(1, Req{Action: "review", Id: event, Revision: 4, Lines: []models.FamilySettlementLine{{From: 1, To: 0, Amount: 300}, {From: 2, To: 0, Amount: 100}}}, false)
+		g.Revision = 5
+		guest(false)
+		act(1, Req{Action: "confirm", Id: event, Revision: 5}, false)
+		g.Revision = 6
+		guest(false)
+	})
 }

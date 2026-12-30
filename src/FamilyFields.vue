@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { financialName } from './lib/familyIdentity';
 import {computed,watch,ref} from 'vue';
 import type { Transaction, FamilyTransactionFields } from './models/transaction';
 import {embedded} from './lib/familySettingsSession';
@@ -41,7 +42,7 @@ function add(){
         </template>
         <details>
             <summary>{{t.type===3?'受益人、往来与分期':t.type===4?'还本付息、垫款与补贴':'医疗报销与资产核对'}}</summary>
-            <label v-if="t.type===3">受益人<select v-model="fields.beneficiaryId"><option :value="undefined">未分配</option><option value="-1">家庭共同</option><option v-for="m in members" :key="m.id" :value="m.id">{{m.name}}</option></select></label>
+            <label v-if="t.type===3">受益人<select v-model="fields.beneficiaryId"><option :value="undefined">未分配</option><option value="-1">家庭共同</option><option v-for="m in members" :key="m.id" :value="m.id">{{financialName(m)}}</option></select></label>
             <label v-if="t.type===2">收入用途<select v-model="fields.mode"><option :value="undefined">普通收入</option><option value="claim">医疗费用报销</option><option v-if="source && ['fund','fixed','securities'].includes(source.type)" value="profit">投资对账</option><option v-if="source?.type==='property'" value="value">资产估值</option></select></label>
             <label v-if="fields.mode==='claim'">费用所属年份<input type="number" min="1970" v-model.number="fields.year"></label>
             <template v-if="fields.mode==='profit'||fields.mode==='value'">

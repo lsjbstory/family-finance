@@ -3,6 +3,7 @@ package services
 import (
 	"crypto/rand"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -24,6 +25,17 @@ func (f *FamilySession) Tools(r models.FamilyToolsRequest) (any, error) {
 		return true, err
 	}
 	if r.Action == "list" {
+		// Never include the private directory in an invitation or activity.
+		directory := []core.O{}
+		if f.me.MemberId > 0 && (inventory || aa || f.me.Scope != "none") {
+			var members []models.FamilyMember
+			if err := f.sess.Where("family_id=?", f.me.FamilyId).OrderBy("member_id").Find(&members); err != nil {
+				return nil, err
+			}
+			for _, m := range members {
+				directory = append(directory, core.O{"id": idText(m.MemberId), "name": m.Name, "disabled": m.Disabled, "self": m.MemberId == f.me.MemberId})
+			}
+		}
 		items := []models.FamilyStock{}
 		if inventory {
 			if err := f.sess.Where("family_id=?", f.me.FamilyId).OrderBy("id desc").Find(&items); err != nil {
@@ -49,9 +61,9 @@ func (f *FamilySession) Tools(r models.FamilyToolsRequest) (any, error) {
 			if !found || (!aa && a.Owner == f.uid) {
 				continue
 			}
-			activities = append(activities, core.O{"activity": a, "party": t.Party, "organizer": a.Owner == f.uid})
+			activities = append(activities, core.O{"favorite": t.Favorite, "activity": a, "party": t.Party, "organizer": a.Owner == f.uid})
 		}
-		return core.O{"themeColor": f.me.ThemeColor, "inventory": inventory, "sharing": aa, "finance": f.me.MemberId != 0 && f.me.Scope != "none", "joined": f.me.MemberId != 0, "items": items, "activities": activities}, nil
+		return core.O{"directory": directory, "themeColor": f.me.ThemeColor, "inventory": inventory, "sharing": aa, "finance": f.me.MemberId != 0 && f.me.Scope != "none", "joined": f.me.MemberId != 0, "items": items, "activities": activities}, nil
 	}
 	if r.Action == "stock" {
 		if !inventory {
@@ -101,17 +113,10 @@ func (f *FamilySession) Tools(r models.FamilyToolsRequest) (any, error) {
 		}
 		names := map[string]bool{}
 		for _, p := range r.Parties {
-			if names[p.Name] {
+			if !validRoster(p.People) || strings.TrimSpace(p.Name) == "" || strings.TrimSpace(p.Name) != p.Name || names[p.Name] {
 				return nil, errs.ErrParameterInvalid
 			}
 			names[p.Name] = true
-			seen := map[string]bool{}
-			for _, name := range p.People {
-				if seen[name] {
-					return nil, errs.ErrParameterInvalid
-				}
-				seen[name] = true
-			}
 		}
 		id := uuid.Container.GenerateUuid(uuid.UUID_TYPE_FAMILY)
 		ticket := uuid.Container.GenerateUuid(uuid.UUID_TYPE_FAMILY)
@@ -139,13 +144,36 @@ func (f *FamilySession) Tools(r models.FamilyToolsRequest) (any, error) {
 		return nil, err
 	}
 	owner := a.Owner == f.uid
-	if !ok || (owner && !aa) || (!owner && r.Action != "charge") {
+	if !ok || (owner && !aa) || (!owner && r.Action != "charge" && r.Action != "roster") {
 		return nil, errFamilyDenied
+	}
+	if r.Action == "favorite" {
+		_, err := f.sess.ID(t.Id).Where("uid=?", f.uid).Cols("favorite").Update(&models.FamilyTicket{Favorite: r.Favorite})
+		return true, err
 	}
 	if a.Revision != r.Revision || a.State == "已确认" {
 		return nil, errFamilyConflict
 	}
 	switch r.Action {
+	case "roster":
+		// Only the ticket selects the household. Never take a party index from a client.
+		if a.State != "记录" || t.Party < 0 || t.Party >= len(a.Parties) || !validRoster(r.People) {
+			return nil, errs.ErrParameterInvalid
+		}
+		before := a.Parties[t.Party].People
+		if len(a.Charges) > 0 && (len(r.People) < len(before) || !slices.Equal(before, r.People[:len(before)])) {
+			return nil, errFamilyConflict
+		}
+		a.Parties[t.Party].People = slices.Clone(r.People)
+		a.Revision++
+		n, e := f.sess.ID(a.Id).Where("revision=?", r.Revision).Cols("parties", "revision").Update(&a)
+		if e != nil {
+			return nil, e
+		}
+		if n != 1 {
+			return nil, errFamilyConflict
+		}
+		return true, nil
 	case "invite", "guestInvite":
 		if a.State != "记录" || r.Party >= len(a.Parties) || strings.TrimSpace(r.Alias) == "" || len([]rune(r.Alias)) > 32 {
 			return nil, errs.ErrParameterInvalid
@@ -227,11 +255,25 @@ func (f *FamilySession) Tools(r models.FamilyToolsRequest) (any, error) {
 	return true, nil
 }
 
+func validRoster(people []string) bool {
+	if len(people) == 0 || len(people) > 100 {
+		return false
+	}
+	seen := map[string]bool{}
+	for _, p := range people {
+		if p == "" || p != strings.TrimSpace(p) || len([]rune(p)) > 32 || strings.ContainsAny(p, "\r\n\t") || seen[p] {
+			return false
+		}
+		seen[p] = true
+	}
+	return true
+}
+
 func verifyCharge(c *models.FamilyCharge, parties []models.FamilyParty) error {
 	if c.Amount <= 0 || c.PaidBy < 0 || c.PaidBy >= len(parties) || len(c.Included) != len(parties) || len(c.Shares) != len(parties) || (c.Payer != "" && !slices.Contains(parties[c.PaidBy].People, c.Payer)) {
 		return errs.ErrParameterInvalid
 	}
-	// Exact amounts follow the immutable party roster. Keep zero-price attendees.
+	// Validate new amounts against the current roster. Stored charges keep their own snapshot.
 	if c.Exact != nil {
 		if c.ByPeople || len(c.Exact) != len(parties) {
 			return errs.ErrParameterInvalid
@@ -302,6 +344,34 @@ func (f *FamilySession) stock(r models.FamilyToolsRequest) (any, error) {
 			return nil, errFamilyConflict
 		}
 	}
+	if r.Assignment != nil {
+		// Allow historical allocations to survive a login being disabled, but
+		// never accept a new link to another household or a disabled member.
+		ids := slices.Clone(r.Assignment.Users)
+		if len(ids) > 100 {
+			return nil, errs.ErrParameterInvalid
+		}
+		if r.Assignment.Buyer != "" {
+			ids = append(ids, r.Assignment.Buyer)
+		}
+		for i, id := range ids {
+			if i < len(r.Assignment.Users) && slices.Contains(ids[:i], id) {
+				return nil, errs.ErrParameterInvalid
+			}
+			num, e := strconv.ParseInt(id, 10, 64)
+			if e != nil || num <= 0 || idText(num) != id {
+				return nil, errs.ErrParameterInvalid
+			}
+			m, e := f.member(num)
+			if e != nil {
+				return nil, e
+			}
+			if m.Disabled && ((i < len(r.Assignment.Users) && !slices.Contains(item.Assignment.Users, id)) || (i == len(r.Assignment.Users) && item.Assignment.Buyer != id)) {
+				return nil, errFamilyDenied
+			}
+		}
+		item.Assignment = *r.Assignment
+	}
 	if r.Entry != "" && !slices.Contains(item.Purchases, r.Entry) {
 		if f.me.Scope != "all" || f.me.ReadOnly {
 			return nil, errFamilyDenied
@@ -326,7 +396,7 @@ func (f *FamilySession) stock(r models.FamilyToolsRequest) (any, error) {
 		_, err := f.sess.Insert(&item)
 		return idText(item.Id), err
 	}
-	n, err := f.sess.ID(r.Id).Where("revision=?", r.Revision).Cols("name", "alias", "quantity", "unit", "place", "state", "updated", "purchases", "revision").Update(&item)
+	n, err := f.sess.ID(r.Id).Where("revision=?", r.Revision).Cols("assignment", "name", "alias", "quantity", "unit", "place", "state", "updated", "purchases", "revision").Update(&item)
 	if err != nil {
 		return nil, err
 	}

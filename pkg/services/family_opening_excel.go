@@ -232,15 +232,15 @@ func parseOpening(data []byte, members []models.FamilyMember) (p *openingPlan) {
 	names := map[string]string{"家庭共同": "家庭共同"}
 	// Prefer stable member IDs, accepting both arbitrary names and legacy aliases.
 	for _, m := range members {
-		if m.Disabled {
+		if m.Disabled || m.RealName == "" {
 			continue
 		}
-		if _, ok := owners[m.Name]; ok {
-			p.issue("成员名称重复或占用家庭共同")
+		if _, ok := owners[m.RealName]; ok {
+			p.issue("成员真实姓名重复或占用家庭共同")
 			continue
 		}
-		owners[m.Name] = m.MemberId
-		names[m.Name] = m.Name
+		owners[m.RealName] = m.MemberId
+		names[m.RealName] = m.RealName
 	}
 	used := map[int64]bool{}
 	for i := 9; i <= 11; i++ {
@@ -251,7 +251,7 @@ func parseOpening(data []byte, members []models.FamilyMember) (p *openingPlan) {
 		}
 		id, ok := owners[name]
 		if !ok || names[name] != name || id == 0 || used[id] {
-			p.issue(fmt.Sprintf("导入设置 C%d · 请填写不重复的有效成员昵称", i))
+			p.issue(fmt.Sprintf("导入设置 C%d · 请填写成员与权限中已设置的真实姓名，每人只填一次", i))
 			continue
 		}
 		used[id] = true
@@ -283,7 +283,7 @@ func parseOpening(data []byte, members []models.FamilyMember) (p *openingPlan) {
 		}
 		owner, ok := owners[r.at('D')]
 		if !ok {
-			r.bad('D', "归属未匹配")
+			r.bad('D', "归属未匹配，请核对真实姓名或填写家庭共同")
 		}
 		a := models.FamilyAccountRequest{OwnerId: owner, OpeningDate: p.Date, AccountType: t[0], Opening: r.amount('F'), Group: r.name('I'), Appearance: r.icon('U')}
 		a.Name = r.name('C')

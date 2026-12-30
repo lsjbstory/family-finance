@@ -1,17 +1,35 @@
 package models
 
+import "encoding/json/v2"
+
+// Empty buyer means unknown. An empty user list means shared use.
+type StockAssignment struct {
+	Buyer string   `json:"buyer" binding:"omitempty,numeric"`
+	Users []string `json:"users" binding:"max=100,dive,numeric"`
+}
+
+func (a *StockAssignment) FromDB(data []byte) error {
+	if len(data) == 0 {
+		*a = StockAssignment{}
+		return nil
+	}
+	return json.Unmarshal(data, a)
+}
+func (a *StockAssignment) ToDB() ([]byte, error) { return json.Marshal(a) }
+
 type FamilyStock struct {
-	Id        int64    `xorm:"PK" json:"id,string"`
-	FamilyId  int64    `xorm:"INDEX" json:"-"`
-	Revision  int64    `json:"revision"`
-	Name      string   `json:"name"`
-	Alias     string   `json:"alias"`
-	Unit      string   `json:"unit"`
-	Place     string   `json:"place"`
-	State     string   `json:"state"`
-	Quantity  int64    `json:"quantity"`
-	Updated   string   `json:"updated"`
-	Purchases []string `xorm:"MEDIUMTEXT" json:"purchases,omitempty"`
+	Assignment StockAssignment `xorm:"TEXT" json:"assignment,omitempty"`
+	Id         int64           `xorm:"PK" json:"id,string"`
+	FamilyId   int64           `xorm:"INDEX" json:"-"`
+	Revision   int64           `json:"revision"`
+	Name       string          `json:"name"`
+	Alias      string          `json:"alias"`
+	Unit       string          `json:"unit"`
+	Place      string          `json:"place"`
+	State      string          `json:"state"`
+	Quantity   int64           `json:"quantity"`
+	Updated    string          `json:"updated"`
+	Purchases  []string        `xorm:"MEDIUMTEXT" json:"purchases,omitempty"`
 }
 type FamilyParty struct {
 	Name   string   `json:"name" binding:"required,notBlank,max=32"`
@@ -45,6 +63,7 @@ type FamilyActivity struct {
 	Lines    []FamilySettlementLine `xorm:"MEDIUMTEXT" json:"lines"`
 }
 type FamilyTicket struct {
+	Favorite bool
 	Id       int64 `xorm:"PK"`
 	Activity int64 `xorm:"INDEX"`
 	Uid      int64 `xorm:"INDEX"`
@@ -54,8 +73,11 @@ type FamilyTicket struct {
 	Until    int64
 }
 type FamilyToolsRequest struct {
+	Favorite   bool                   `json:"favorite"`
+	People     []string               `json:"people" binding:"omitempty,min=1,max=100,dive,required,notBlank,max=32"`
+	Assignment *StockAssignment       `json:"assignment"`
 	ThemeColor string                 `json:"themeColor" binding:"omitempty,hexcolor,len=7"`
-	Action     string                 `json:"action" binding:"required,oneof=list theme stock create invite guestInvite join charge review reopen confirm"`
+	Action     string                 `json:"action" binding:"required,oneof=list theme stock roster favorite create invite guestInvite join charge review reopen confirm"`
 	Id         int64                  `json:"id,string" binding:"min=0"`
 	Revision   int64                  `json:"revision" binding:"min=0"`
 	Name       string                 `json:"name" binding:"max=64"`
@@ -112,7 +134,8 @@ type FamilySplitRequest struct {
 
 // Guest requests cannot select an activity, change a charge or act as organizer.
 type FamilyGuestRequest struct {
-	Action   string        `json:"action" binding:"required,oneof=open charge"`
+	People   []string      `json:"people" binding:"omitempty,min=1,max=100,dive,required,notBlank,max=32"`
+	Action   string        `json:"action" binding:"required,oneof=open charge roster"`
 	Code     string        `json:"code" binding:"required,alphanum,len=26"`
 	Device   string        `json:"device" binding:"required,hexadecimal,len=64"`
 	Revision int64         `json:"revision" binding:"min=0"`

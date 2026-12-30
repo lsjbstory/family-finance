@@ -16,14 +16,14 @@ function browserKey(){
     }
     return secret;
 }
-async function load(fields?:object){
+async function load(fields?:{people?:string[]}){
     if(!/^[A-Z2-7]{26}$/.test(code)){
         error.value='邀请链接不完整，请从微信重新打开原链接。';return;
     }
     if(loading.value)throw new Error('正在刷新，请稍后保存。');
     loading.value=true;error.value='';
     try{
-        const p=await request<Participation & {alias:string}>('aa/guest','',{...fields,action:fields?'charge':'open',code,device:browserKey()});
+        const p=await request<Participation & {alias:string}>('aa/guest','',{...fields,action:fields?.people?'roster':fields?'charge':'open',code,device:browserKey()});
         alias.value=p.alias;
         tools.value={joined:false,inventory:false,sharing:false,finance:false,items:[],activities:[p]};
     }catch(e){

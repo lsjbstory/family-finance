@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { financialName } from './lib/familyIdentity';
 import { computed, ref } from 'vue';
 import { familyMinute, type FamilyAccount, type Book } from './lib/family';
 import { assetResult, cashTypes, day, delta, label, money, ratio, sum } from './lib/familyLedger';
@@ -72,7 +73,7 @@ function save() {
             <template v-else>
                 <div v-if="action==='buy'" class="fields">
                     <label>资产名称<input v-model.trim="name" required maxlength="32" placeholder="例如家庭用车"></label>
-                    <label>归属<select v-model="ownerId"><option value="0">家庭共同</option><option v-for="m in book.members" :key="m.id" :value="m.id">{{ m.name }}</option></select></label>
+                    <label>归属<select v-model="ownerId"><option value="0">家庭共同</option><option v-for="m in book.members" :key="m.id" :value="m.id">{{ financialName(m) }}</option></select></label>
                 </div>
                 <label v-if="action==='sell'">处置方式<select v-model="method" @change="method==='赠与' && (price=0)"><option v-for="s in ['出售','赠与','报废','其他处置']" :key="s">{{ s }}</option></select></label>
                 <div class="fields">

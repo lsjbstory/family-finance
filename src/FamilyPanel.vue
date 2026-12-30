@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { financialName, financialLabel } from './lib/familyIdentity';
 import FamilyOpening from "./FamilyOpening.vue";
 import { financeRelease } from './lib/family';
 import { computed, defineAsyncComponent, nextTick, ref } from 'vue';
@@ -47,6 +48,7 @@ const receipt = ref<{id:string;text:string}>();
 const invitation = ref('');
 const panel = ref('');
 const name = ref('');
+const realName = ref('');
 const editing = ref('');
 const month = ref('');
 const filters=ref({owner:'',creator:'',beneficiary:'',contact:'',event:''});
@@ -73,7 +75,7 @@ const rows = computed(() => {
         return parts(e).some(r=>(!f.owner||book.value?.accounts.some(a=>a.ownerId===f.owner && (a.id===r.accountId||a.id===r.toId))) &&
             (!f.creator||r.createdBy===f.creator) && (!f.beneficiary||r.beneficiaryId===f.beneficiary) &&
             (!f.contact||r.details?.contact?.includes(f.contact)) && (!f.event||r.details?.event?.includes(f.event)) &&
-            [label(r),r.details?.contact,r.details?.event,r.category,r.comment, account(r.accountId), account(r.toId), member(r.beneficiaryId),
+            [label(r),r.details?.contact,r.details?.event,r.category,r.comment, account(r.accountId), account(r.toId), financialLabel(book.value?.members || [], r.beneficiaryId),
             member(r.createdBy), money(r.amount), familyMinute(r.time)].join(' ').toLowerCase().includes(search.value.toLowerCase()));
     });
 });
@@ -86,7 +88,7 @@ const total = (e: Entry) => sum(parts(e), v => v.amount);
 const title = (e: Entry) => [...new Set(parts(e).map(label))].join(' + ');
 
 function open(section = '', id = '', entry?: Entry): void {
-    error.value = invitation.value = name.value = '';
+    error.value = invitation.value = name.value = realName.value = '';
     panel.value = section;
     selected.value = entry;
     editing.value = id;
@@ -96,6 +98,10 @@ function open(section = '', id = '', entry?: Entry): void {
         modal?.showModal();
         if (modal) modal.scrollTop = 0;
     });
+}
+function editRealName(m: Member): void {
+    open('真实姓名', m.id);
+    realName.value = m.realName || '';
 }
 function permissions(m?: Member): void {
     open('成员权限', m?.id);
@@ -182,8 +188,20 @@ function invite(m: Member): void {
     });
 }
 function submit(): void {
+    const adding = panel.value === '成员权限' && !editing.value;
+    if (adding || panel.value === '真实姓名') {
+        if (!realName.value || ['家庭共同','家庭共用'].includes(realName.value) ||
+            book.value?.members.some(m => m.id !== editing.value && m.realName?.toLowerCase() === realName.value.toLowerCase())) {
+            error.value = '请填写不重复的真实姓名，家庭共同为保留名称。';
+            return;
+        }
+        if (!adding) {
+            save('real-name', {memberId: editing.value, realName: realName.value});
+            return;
+        }
+    }
     if (panel.value === '成员权限') {
-        save(editing.value ? 'permission' : 'member', { ...access.value, memberId: editing.value || '0', name: editing.value && book.value?.members.find(m=>m.id===editing.value)?.access?.linked ? '' : name.value });
+        save(editing.value ? 'permission' : 'member', { ...access.value, ...(adding ? {realName: realName.value} : {}), memberId: editing.value || '0', name: editing.value && book.value?.members.find(m=>m.id===editing.value)?.access?.linked ? '' : name.value });
     }
 }
 run(async()=>{
@@ -227,6 +245,7 @@ run(async()=>{
                         <div class="value-row"><span class="value-label">{{ label(p) }}</span><b>{{ money(p.amount) }}</b></div>
                         <small v-if="p.comment">{{ p.comment }}</small>
                         <small>{{ account(p.accountId) }}{{ p.toId ? ' → ' + account(p.toId) : '' }} · {{ familyMinute(p.time).replace('T',' ') }}</small>
+                        <small v-if="p.kind === 'expense' && p.beneficiaryId">受益人 {{ financialLabel(book.members, p.beneficiaryId) }}</small>
                         <small v-if="p.createdBy">{{ member(p.createdBy) }}录入 · {{ member(p.updatedBy) }}最后修改</small>
                         <small v-if="p.details?.broker">券商净资产 {{ money(p.details.broker.net) }} 元 · 负债 {{ money(p.details.broker.debt) }} 元</small>
                         <small v-if="p.details?.year">费用所属年份 {{ p.details.year }}</small>
@@ -249,6 +268,10 @@ run(async()=>{
                     <h2>{{ panel }}{{ editing ? ' · ' + member(editing) : '' }}</h2>
                     <button class="link" type="button" @click="open()">关闭</button>
                 </div>
+                <template v-if="panel === '真实姓名' || (panel === '成员权限' && !editing)">
+                    <label>真实姓名<input v-model.trim="realName" maxlength="32" required></label>
+                    <small>用于 Excel 归属、账户和受益人。更正后历史流水也会显示新姓名，已保存的账户名称保持原样。</small>
+                </template>
                 <template v-if="panel === '成员权限'">
                     <label v-if="!editing || !book.members.find(m=>m.id===editing)?.access?.linked">成员昵称<input v-model.trim="name" maxlength="32" required placeholder="例如丙"></label>
                     <label>财务范围<select v-model="access.scope"><option v-for="(label, key) in scopes" :key="key" :value="key">{{ label }}</option></select></label>
@@ -260,7 +283,7 @@ run(async()=>{
                     <label><input type="checkbox" v-model="access.inventory">可管理家庭物品</label>
                     <label><input type="checkbox" v-model="access.sharing">可组织 AA 分账</label>
                     <label v-if="editing"><input v-model="access.disabled" type="checkbox">停用登录，所有设备需重新登录</label>
-                    <small>{{ editing ? '停用保留历史。修改权限后，之前发出的邀请码失效。' : '只需记录归属的家人，添加后不用邀请。' }}</small>
+                    <small>{{ editing ? '停用保留历史。修改权限后，之前发出的邀请码失效。' : '登记归属、物品购买人或使用人只需添加成员，不用邀请。' }}</small>
                 </template>
                 <template v-if="panel === '邀请加入'">
                     <small>仅给这位家人使用，有效期 10 分钟。{{ financeRelease ? '家人在登录页点“首次安装或受邀注册”，填入此码即可加入。' : '请在另一个窗口登录独立测试账号，选择加入已有家庭。' }}</small>
@@ -277,13 +300,15 @@ run(async()=>{
             </div>
             <small v-if="book.scope !== 'all'">可见账户合计 · 所有金额、明细仅含授权范围</small>
                     <section v-if="book.admin && page==='成员权限'">
-                        <FamilyOpening :token="token" @refresh="refreshOpening" />
+                        <FamilyOpening :key="settingsKey" :token="token" @refresh="refreshOpening" />
                         <div class="row"><h2>家庭成员与权限</h2><button class="link" @click="permissions()">＋ 添加成员</button></div>
+                        <small>登录后的个人昵称可随时修改。真实姓名用于账务，物品和 AA 可选用昵称。朋友只参加 AA 时请发送活动链接，无需在这里添加。</small>
                         <div v-for="m in book.members" :key="m.id" class="line">
                             <div>{{ m.name }}
                                 <small v-if="m.id === book.me">管理员</small>
                                 <small v-else-if="m.access">{{ m.access.disabled ? '已停用' : !m.access.linked ? '未关联登录' : scopes[m.access.scope] + (m.access.readOnly && m.access.scope !== 'none' ? ' · 只读' : '') }}</small>
                             </div>
+                            <button class="link" :aria-label="m.name + '的真实姓名'" @click="editRealName(m)">{{ m.realName ? '编辑真实姓名' : '补填真实姓名' }}</button>
                             <div v-if="m.id !== book.me">
                                 <button v-if="!m.access?.linked && !m.access?.disabled" class="link" @click="invite(m)">邀请</button>
                                 <button class="link" :aria-label="m.name + '的权限'" @click="permissions(m)">权限</button>
@@ -297,8 +322,8 @@ run(async()=>{
                         <div class="row"><h2>{{ month ? month + ' 流水' : '家庭流水' }}</h2><small>{{ rows.length }} 笔</small></div>
                         <input v-model.trim="search" type="search" aria-label="搜索流水" placeholder="查分类、备注、账户或家人">
                         <details><summary>更多筛选</summary>
-                            <label>账户归属<select v-model="filters.owner"><option value="">全部</option><option value="0">家庭共同</option><option v-for="m in book.members" :key="m.id" :value="m.id">{{ m.name }}</option></select></label>
-                            <label>受益人<select v-model="filters.beneficiary"><option value="">全部</option><option value="-1">家庭共同</option><option v-for="m in book.members" :key="m.id" :value="m.id">{{ m.name }}</option></select></label>
+                            <label>账户归属<select v-model="filters.owner"><option value="">全部</option><option value="0">家庭共同</option><option v-for="m in book.members" :key="m.id" :value="m.id">{{ financialName(m) }}</option></select></label>
+                            <label>受益人<select v-model="filters.beneficiary"><option value="">全部</option><option value="-1">家庭共同</option><option v-for="m in book.members" :key="m.id" :value="m.id">{{ financialName(m) }}</option></select></label>
                             <label>录入人<select v-model="filters.creator"><option value="">全部</option><option v-for="m in book.members" :key="m.id" :value="m.id">{{ m.name }}</option></select></label>
                             <label>往来对象<input v-model.trim="filters.contact"></label><label>事项<input v-model.trim="filters.event"></label>
                             <button class="link" @click="filters={owner:'',creator:'',beneficiary:'',contact:'',event:''};search=''">清除筛选</button>
@@ -312,7 +337,7 @@ run(async()=>{
                             </div>
                             <div>
                                 <small v-for="(p,j) in parts(e)" :key="j" class="value-row"><span class="value-label">{{ account(p.accountId) }}{{ p.toId ? ' → ' + account(p.toId) : '' }}</span><span v-if="e.batch">{{ money(p.amount) }}</span></small>
-                                <small v-if="e.kind === 'expense' && e.beneficiaryId">受益人 {{ member(e.beneficiaryId) }}</small>
+                                <small v-if="e.kind === 'expense' && e.beneficiaryId">受益人 {{ financialLabel(book.members, e.beneficiaryId) }}</small>
                                 <small>{{ familyMinute(e.time).replace('T',' ') }}</small>
                                 <small v-if="e.details?.contact || e.details?.event">{{ e.details.contact }} {{ e.details.event }}</small>
                                 <small v-if="e.createdBy">{{ member(e.createdBy) }}录入{{ e.updatedBy !== e.createdBy ? ' · ' + member(e.updatedBy) + '修改' : '' }}</small>

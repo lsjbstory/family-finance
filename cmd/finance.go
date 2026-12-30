@@ -107,5 +107,19 @@ func openFinanceDatabase(c *core.CliContext, config *settings.Config) error {
 	if fresh || version != 1 || count != expected {
 		return errors.New("数据库版本、表数量或持久目录不匹配。请核对原挂载及备份，未重新初始化")
 	}
+	// Never alter an existing ledger on startup.
+	var ready int
+	if err = conn.QueryRowContext(ctx, "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='family_member' AND column_name='real_name' AND data_type='varchar' AND character_maximum_length=32 AND is_nullable='NO'").Scan(&ready); err != nil {
+		return err
+	}
+	if ready != 1 {
+		return errors.New("缺少正确的成员真实姓名字段，请先备份并完成成员姓名升级")
+	}
+	if err = conn.QueryRowContext(ctx, "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND ((table_name='family_stock' AND column_name='assignment' AND data_type='text') OR (table_name='family_ticket' AND column_name='favorite' AND data_type IN ('tinyint','bit','int')))").Scan(&ready); err != nil {
+		return err
+	}
+	if ready != 2 {
+		return errors.New("请先备份并完成物品与 AA 名单字段升级")
+	}
 	return nil
 }

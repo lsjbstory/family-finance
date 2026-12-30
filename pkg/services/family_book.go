@@ -113,14 +113,6 @@ func (f *FamilySession) Book(req models.FamilyBookRequest) (any, error) {
 	if err := f.sess.Where("family_id=?", f.me.FamilyId).OrderBy("member_id").Find(&members); err != nil {
 		return nil, err
 	}
-	people := make([]core.O, 0, len(members))
-	for _, m := range members {
-		person := core.O{"id": idText(m.MemberId), "name": m.Name}
-		if f.me.Admin {
-			person["access"] = core.O{"sharing": m.Sharing, "inventory": m.Inventory, "linked": m.Uid != nil, "scope": m.Scope, "readOnly": m.ReadOnly, "disabled": m.Disabled, "accountIds": m.AccountIds}
-		}
-		people = append(people, person)
-	}
 	accounts, starts, err := f.visibleAccounts()
 	if err != nil {
 		return nil, err
@@ -312,6 +304,29 @@ func (f *FamilySession) Book(req models.FamilyBookRequest) (any, error) {
 		if err = f.sess.Where("family_id=?", f.me.FamilyId).Find(&settlements); err != nil {
 			return nil, err
 		}
+	}
+	// Limited access only reveals real names on already-visible financial rows.
+	visibleNames := map[string]bool{idText(f.me.MemberId): true}
+	for _, a := range balances {
+		if id, ok := a["ownerId"].(string); ok {
+			visibleNames[id] = true
+		}
+	}
+	for _, entry := range entries {
+		if id, ok := entry["beneficiaryId"].(string); ok {
+			visibleNames[id] = true
+		}
+	}
+	people := make([]core.O, 0, len(members))
+	for _, m := range members {
+		person := core.O{"id": idText(m.MemberId), "name": m.Name}
+		if f.me.Scope == "all" || visibleNames[idText(m.MemberId)] {
+			person["realName"] = m.RealName
+		}
+		if f.me.Admin {
+			person["access"] = core.O{"sharing": m.Sharing, "inventory": m.Inventory, "linked": m.Uid != nil, "scope": m.Scope, "readOnly": m.ReadOnly, "disabled": m.Disabled, "accountIds": m.AccountIds}
+		}
+		people = append(people, person)
 	}
 	return core.O{"settlements": settlements, "records": records, "joined": true, "me": idText(f.me.MemberId), "admin": f.me.Admin, "scope": f.me.Scope, "readOnly": f.me.ReadOnly,
 		"categoryIcons": icons, "defaultAccountId": idText(preferred), "members": people, "accounts": balances, "balance": total, "income": income, "expense": expense, "entries": entries, "classes": classes}, nil

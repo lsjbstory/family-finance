@@ -11,7 +11,7 @@ import (
 // Links and bound sessions use separate hash namespaces from login-based invites.
 // A negative ticket identity never represents a family member or a login.
 func OpenFamilyGuest(c core.Context, r models.FamilyGuestRequest) (any, error) {
-	if len(r.Code) != 26 || len(r.Device) != 64 || (r.Action != "open" && r.Action != "charge") {
+	if len(r.Code) != 26 || len(r.Device) != 64 || (r.Action != "open" && r.Action != "charge" && r.Action != "roster") {
 		return nil, errs.ErrParameterInvalid
 	}
 	var result core.O
@@ -50,9 +50,9 @@ func OpenFamilyGuest(c core.Context, r models.FamilyGuestRequest) (any, error) {
 		if t.Uid != -t.Id || t.Id <= 0 {
 			return errFamilyDenied
 		}
-		if r.Action == "charge" {
+		if r.Action == "charge" || r.Action == "roster" {
 			f := FamilySession{ctx: c, db: db, sess: s, uid: t.Uid}
-			_, e := f.Tools(models.FamilyToolsRequest{Action: "charge", Id: t.Activity, Revision: r.Revision, Charge: r.Charge})
+			_, e := f.Tools(models.FamilyToolsRequest{Action: r.Action, People: r.People, Id: t.Activity, Revision: r.Revision, Charge: r.Charge})
 			if e != nil {
 				return e
 			}

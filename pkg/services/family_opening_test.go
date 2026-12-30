@@ -35,7 +35,7 @@ func changeOpening(t *testing.T, b []byte, sheet, cell, value string) []byte {
 }
 func TestOpeningValidation(t *testing.T) {
 	b := fixtureOpening(t)
-	members := []models.FamilyMember{{MemberId: 1, Name: "测试甲"}, {MemberId: 2, Name: "测试乙"}, {MemberId: 3, Name: "测试丙"}}
+	members := []models.FamilyMember{{MemberId: 1, Name: "昵称", RealName: "测试甲"}, {MemberId: 2, Name: "昵称", RealName: "测试乙"}, {MemberId: 3, Name: "昵称", RealName: "测试丙"}}
 	p := parseOpening(b, members)
 	require.Empty(t, p.Problems)
 	require.Len(t, p.Accounts, 70)
@@ -70,7 +70,7 @@ func TestOpeningDatabase(t *testing.T) {
 	tx(func(s datastore.DatabaseSession) error {
 		for i, n := range []string{"测试甲", "测试乙", "测试丙"} {
 			id := int64(i + 1)
-			_, e := s.Insert(&models.FamilyMember{FamilyId: 1, MemberId: id, Uid: &id, Name: n, Admin: i == 0, Scope: "all"})
+			_, e := s.Insert(&models.FamilyMember{FamilyId: 1, MemberId: id, Uid: &id, Name: "昵称" + n, RealName: n, Admin: i == 0, Scope: "all"})
 			if e != nil {
 				return e
 			}
@@ -161,7 +161,7 @@ func TestOpeningDatabase(t *testing.T) {
 
 func TestOpeningNamedOwnersAndExcelTails(t *testing.T) {
 	b := fixtureOpening(t)
-	members := []models.FamilyMember{{MemberId: 1, Name: "测试甲"}, {MemberId: 2, Name: "测试乙"}, {MemberId: 3, Name: "测试丙"}}
+	members := []models.FamilyMember{{MemberId: 1, Name: "昵称", RealName: "测试甲"}, {MemberId: 2, Name: "昵称", RealName: "测试乙"}, {MemberId: 3, Name: "昵称", RealName: "测试丙"}}
 	b = changeOpening(t, b, "期初采集", "D6", "测试乙")
 	f, err := excelize.OpenReader(bytes.NewReader(b))
 	require.NoError(t, err)

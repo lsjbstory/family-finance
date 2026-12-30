@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { financialName } from './lib/familyIdentity';
 import {ref,watch} from 'vue';
 import type {Account,AccountFamilyFields} from './models/account';
 import type {TransactionCategory,TransactionCategoryFamilyFields} from './models/transaction_category';
@@ -28,7 +29,7 @@ watch([()=>props.category,()=>props.category?.id],()=>{
 <template>
     <div class="family-data">
         <template v-if="account && info">
-            <label>账户归属<select v-model="info.ownerId"><option value="0">家庭共同</option><option v-for="m in workspace.book.members" :key="m.id" :value="m.id">{{m.name}}</option></select></label>
+            <label>账户归属<select v-model="info.ownerId"><option value="0">家庭共同</option><option v-for="m in workspace.book.members" :key="m.id" :value="m.id">{{financialName(m)}}</option></select></label>
             <label>账户分组<input v-model.trim="info.group" maxlength="32" placeholder="例如银行活期，留空为独立账户"></label>
             <label v-if="(kinds[account.category]?.length||0)>1">账户用途<select :disabled="!!account.id && account.id!=='0'" v-model="info.accountType"><option v-for="k in kinds[account.category]" :key="k" :value="k">{{accountTypes[k]}}</option></select></label>
             <label v-if="info.accountType==='credit'">每月还款日<input type="number" v-model.number="info.dueDay" min="0" max="31" placeholder="未设置"></label>

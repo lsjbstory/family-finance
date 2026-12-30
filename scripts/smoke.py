@@ -46,6 +46,9 @@ def run():
     activate('testx','测试乙',b,ok=False)
     api('v1/family/member',dict(name='测试丙',scope='own'),t2,False)
     api('v1/family/member',dict(name='测试丙',scope='own'),t)
+    for m in book(t)['members']:
+        api('v1/family/real-name',dict(memberId=m['id'],realName=m['name']),t)
+    api('v1/family/real-name',dict(memberId=book(t)['me'],realName='越权'),t2,False)
     print('member permissions OK')
     data=base64.b64encode(Path('testdata/family_opening.xlsx').read_bytes()).decode()
     q=dict(file=data,tidy=True)
@@ -63,7 +66,7 @@ def run():
     verify()
 def verify():
     a=book(login())
-    assert any(m['id']==a['me'] and m['name']=='测试新名' for m in a['members'])
+    assert any(m['id']==a['me'] and m['name']=='测试新名' and m['realName']=='测试甲' for m in a['members'])
     assert len(a['accounts'])==70
     print('nickname + persistence OK')
 def upgrade(mode,root):

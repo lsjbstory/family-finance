@@ -8,6 +8,7 @@ export interface Access {
 }
 
 export interface Member {
+    realName?: string;
     id: string;
     name: string;
     access?: Access;
