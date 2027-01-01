@@ -3,3 +3,6 @@ DB_NAME=family_finance
 DB_USER=family_finance
 DB_PASSWORD=
 INITIAL_PASSWORD=
+
+# 可选，仅启用快捷指令识别时配置，请勿公开
+FF_SHORTCUT_DEEPSEEK_KEY=

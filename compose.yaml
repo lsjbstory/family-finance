@@ -1,7 +1,7 @@
 name: family-finance
 services:
   family-finance:
-    image: lsjbstory/family-finance:1.0
+    image: lsjbstory/family-finance:1.1
     container_name: family-finance
     pull_policy: missing
     restart: unless-stopped
@@ -17,6 +17,7 @@ services:
       EBK_DATABASE_USER: "${DB_USER:-family_finance}"
       EBK_DATABASE_PASSWD: "${DB_PASSWORD:?请设置专用数据库密码}"
       FF_AUTO_SETUP: "1"
+      FF_SHORTCUT_DEEPSEEK_KEY: "${FF_SHORTCUT_DEEPSEEK_KEY:-}"
       FF_ADMIN_INITIAL: "${INITIAL_PASSWORD:-}"
       # 邮件功能需要完整填写以下选项后启用
       # EBK_SERVER_ROOT_URL: "https://finance.example.org/"

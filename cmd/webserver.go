@@ -304,6 +304,9 @@ func startWebServer(c *core.CliContext) error {
 		}
 
 		if settings.FamilyFinanceVersion != "" {
+			apiRoute.GET("/shortcut/v1/options.json", bindApi(api.ShortcutOptions, config))
+			apiRoute.POST("/shortcut/v1/recognize.json", bindApi(api.ShortcutRecognize, config))
+			apiRoute.POST("/shortcut/v1/expense.json", bindApi(api.ShortcutExpense, config))
 			apiRoute.POST("/maintenance.json", bindApi(api.Maintenance, config))
 		}
 		apiRoute.POST("/aa/guest.json", bindApi(api.FamilyGuest, config))
@@ -338,6 +341,10 @@ func startWebServer(c *core.CliContext) error {
 		apiV1Route.Use(bindMiddleware(middlewares.APITokenIpLimit(config), config))
 		{
 			family := apiV1Route.Group("/family")
+			if settings.FamilyFinanceVersion != "" {
+				family.GET("/shortcut.json", bindApi(api.ShortcutStatus, config, core.USER_TOKEN_TYPE_NORMAL))
+				family.POST("/shortcut.json", bindApi(api.ShortcutManage, config, core.USER_TOKEN_TYPE_NORMAL))
+			}
 			family.GET("/transaction/tags/groups/list.json", bindApi(api.FamilyResource(api.TransactionTagGroups.TagGroupListHandler), config, core.USER_TOKEN_TYPE_NORMAL))
 			family.GET("/transaction/tags/groups/get.json", bindApi(api.FamilyResource(api.TransactionTagGroups.TagGroupGetHandler), config, core.USER_TOKEN_TYPE_NORMAL))
 			family.POST("/transaction/tags/groups/add.json", bindApi(api.FamilyResource(api.TransactionTagGroups.TagGroupCreateHandler), config, core.USER_TOKEN_TYPE_NORMAL))

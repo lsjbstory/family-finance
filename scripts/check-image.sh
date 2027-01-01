@@ -41,17 +41,14 @@ start(){
  python3 scripts/smoke.py "${port##*:}" "$1" "${tmp:-}"
 }
 if [[ -n "$legacy" ]]; then
- tmp=$(mktemp -d /tmp/ffcheck.XXXXXXXX)
- trap 'clean; rm -rf "$tmp"' EXIT
- mkdir "$tmp/data" "$tmp/storage" "$tmp/private"
- python3 scripts/smoke.py 0 prepare "$tmp"
- options=(-v "$tmp/data:/app/data" -v "$tmp/storage:/app/storage" -v "$tmp/private:/app/private:ro" -e EBKCFP_SECURITY_SECRET_KEY=/app/private/key)
- start legacy "$legacy"
+ start test "$legacy"
  docker rm -f "$id-web" >/dev/null
- start compare
- exit 0
+ docker exec -i "$id-db" sh -c 'mariadb -u family_finance -p"$MARIADB_PASSWORD" family_finance' < release/finance/shortcut-1.1.sql
+ start verify
+else
+ start test
 fi
-start test
+python3 -B scripts/shortcut_smoke.py "${port##*:}" fiction-only
 docker rm -f "$id-web" >/dev/null
 docker restart "$id-db" >/dev/null
 ready docker exec "$id-db" healthcheck.sh --connect --innodb_initialized

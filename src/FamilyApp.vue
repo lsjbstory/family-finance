@@ -161,7 +161,7 @@ if(previous&&!mailToken)run(async()=>{
     <main :aria-busy="busy" :style="styles">
         <header>
             <button class="logo"><img src="/img/ezbookkeeping-192.png" alt="" width="36" height="36">{{ brand }}</button>
-            <small class="notice">家庭财务管理 · V1.0</small>
+            <small class="notice">家庭财务管理 · V1.1</small>
 
             <button v-if="token" class="link" @click="logout">退出登录</button>
         </header>

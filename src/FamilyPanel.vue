@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { financialName, financialLabel } from './lib/familyIdentity';
+import FamilyShortcut from './FamilyShortcut.vue';
 import FamilyOpening from "./FamilyOpening.vue";
 import { financeRelease } from './lib/family';
 import { computed, defineAsyncComponent, nextTick, ref } from 'vue';
@@ -231,6 +232,7 @@ run(async()=>{
                 <small>{{ embedded?.demo?'虚构体验账号仅在本次使用。':embedded?.protected?'已开启应用锁，重新打开时请登录。':'仅在个人设备上勾选，登录到期或退出后需重新验证。' }}</small>
                 <button :disabled="busy">保存设置</button><small v-if="saved">已保存</small>
             </form>
+            <FamilyShortcut v-if="book?.joined && book.scope==='all' && !book.readOnly && !embedded?.demo" :key="book.me" :token="token" />
         </section>
         <FamilyTools v-else-if="tools && toolAccess && book" :tools="toolAccess" :tab="page" :token="token" :book="book" @refresh="invalidate();run(load)" @exit="workspace.open('记账')" />
         <template v-else-if="book?.joined && view">

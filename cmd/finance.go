@@ -102,9 +102,12 @@ func openFinanceDatabase(c *core.CliContext, config *settings.Config) error {
 				return err
 			}
 		}
-		return exec("UPDATE finance_install SET version=1,tables_count=? WHERE id=1 AND version=0", count)
+		return exec("UPDATE finance_install SET version=2,tables_count=? WHERE id=1 AND version=0", count)
 	}
-	if fresh || version != 1 || count != expected {
+	if version == 1 {
+		return errors.New("检测到旧版数据库，请在备份和恢复验证后离线升级。未自动修改账本")
+	}
+	if fresh || version != 2 || count != expected {
 		return errors.New("数据库版本、表数量或持久目录不匹配。请核对原挂载及备份，未重新初始化")
 	}
 	// Never alter an existing ledger on startup.

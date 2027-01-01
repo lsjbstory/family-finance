@@ -41,7 +41,8 @@ func WithFamily[T any](c core.Context, uid int64, req T, action func(*FamilySess
 		opening, _ := any(req).(OpeningRequest)
 		_, rename := any(req).(models.FamilyRealNameRequest)
 		_, adding := any(req).(models.FamilyMemberRequest)
-		if opening.Confirm != "" || rename || adding {
+		_, shortcut := any(req).(shortcutLock)
+		if opening.Confirm != "" || rename || adding || shortcut {
 			if session, ok := sess.(*datastore.XOrmSession); ok && session.Engine().DriverName() == "mysql" {
 				session.ForUpdate()
 			}
@@ -218,6 +219,11 @@ func (f *FamilySession) SetPermission(req models.FamilyPermissionRequest) (any, 
 	}
 	if err = f.setAccess(m, req.FamilyAccess); err != nil {
 		return nil, err
+	}
+	if m.Disabled || m.ReadOnly || m.Scope != "all" {
+		if _, err = f.sess.ID(m.MemberId).Delete(&models.FamilyShortcutGrant{}); err != nil {
+			return nil, err
+		}
 	}
 	if m.Disabled && m.Uid != nil {
 		// TokenStore and UserDataStore use the same database. Revoke sessions

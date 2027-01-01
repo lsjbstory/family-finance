@@ -85,7 +85,7 @@ func updateAllDatabaseTablesStructure(c *core.CliContext) error {
 
 	log.BootInfof(c, "[database.updateAllDatabaseTablesStructure] account table maintained successfully")
 
-	if err = datastore.Container.UserDataStore.SyncStructs(new(models.FamilyMember), new(models.FamilyPosting), new(models.FamilyRecord), new(models.FamilyStock), new(models.FamilyActivity), new(models.FamilyTicket), new(models.FamilySplitBook)); err != nil {
+	if err = datastore.Container.UserDataStore.SyncStructs(new(models.FamilyMember), new(models.FamilyShortcutGrant), new(models.FamilyShortcutReceipt), new(models.FamilyPosting), new(models.FamilyRecord), new(models.FamilyStock), new(models.FamilyActivity), new(models.FamilyTicket), new(models.FamilySplitBook)); err != nil {
 		return err
 	}
 

@@ -27,5 +27,5 @@ COPY templates /app/templates
 COPY LICENSE /app/LICENSE
 COPY release/finance/finance.ini /app/finance.ini
 EXPOSE 8080
-LABEL org.opencontainers.image.title="Family Finance" org.opencontainers.image.version="1.0"
+LABEL org.opencontainers.image.title="Family Finance" org.opencontainers.image.version="1.1"
 ENTRYPOINT ["/app/finance","server","run","--conf-path=/app/finance.ini"]
