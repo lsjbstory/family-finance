@@ -147,6 +147,8 @@ func startWebServer(c *core.CliContext) error {
 	router.StaticFile("robots.txt", filepath.Join(config.StaticRootPath, "robots.txt"))
 	router.StaticFile("favicon.ico", filepath.Join(config.StaticRootPath, "favicon.ico"))
 	router.StaticFile("favicon.png", filepath.Join(config.StaticRootPath, "favicon.png"))
+	router.StaticFile("apple-touch-icon.png", filepath.Join(config.StaticRootPath, "touchicon.png"))
+	router.StaticFile("apple-touch-icon-precomposed.png", filepath.Join(config.StaticRootPath, "touchicon.png"))
 	router.StaticFile("touchicon.png", filepath.Join(config.StaticRootPath, "touchicon.png"))
 	router.StaticFile("manifest.json", filepath.Join(config.StaticRootPath, "manifest.json"))
 	router.StaticFile("sw.js", filepath.Join(config.StaticRootPath, "sw.js"))

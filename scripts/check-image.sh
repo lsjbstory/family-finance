@@ -38,6 +38,7 @@ start(){
  port=$(docker port "$id-web" 8080/tcp)
  [[ "$port" =~ ^127\.0\.0\.1:([0-9]+)$ ]]
  ready curl --noproxy '*' --max-time 2 -fsS "http://$port/"
+ if [[ -z "${2:-}" ]]; then python3 scripts/check-brand.py --port "${port##*:}"; fi
  python3 scripts/smoke.py "${port##*:}" "$1" "${tmp:-}"
 }
 if [[ -n "$legacy" ]]; then

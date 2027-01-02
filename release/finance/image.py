@@ -4,6 +4,8 @@ import hashlib, json, gzip, io, tarfile, sys
 
 base = Path(__file__).resolve().parents[2]
 program, web, output, ca = map(Path, sys.argv[1:])
+import subprocess
+subprocess.run([sys.executable, str(base/'scripts/check-brand.py'), str(web)], check=True)
 version = "1.2"
 tag = "lsjbstory/family-finance:" + version
 files = {'etc/ssl/certs/ca-certificates.crt':ca,'app/finance': program, 'app/finance.ini': base / 'release/finance/finance.ini', 'app/LICENSE': base / 'LICENSE'}

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { APPLICATION_LOGO_PATH } from './consts/asset';
 import FamilyAccess from './FamilyAccess.vue';
 import AuthIllustration from './components/desktop/AuthIllustration.vue';
 import { computed, defineAsyncComponent, nextTick, ref } from 'vue';
@@ -160,7 +161,7 @@ if(previous&&!mailToken)run(async()=>{
     <div class="family-ui">
     <main :aria-busy="busy" :style="styles">
         <header>
-            <button class="logo"><img src="/img/ezbookkeeping-192.png" alt="" width="36" height="36">{{ brand }}</button>
+            <button class="logo"><img :src="APPLICATION_LOGO_PATH" alt="" width="36" height="36">{{ brand }}</button>
             <small class="notice">家庭财务管理 · V1.2</small>
 
             <button v-if="token" class="link" @click="logout">退出登录</button>
