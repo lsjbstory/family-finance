@@ -4,7 +4,7 @@ import FamilyAccess from './FamilyAccess.vue';
 import AuthIllustration from './components/desktop/AuthIllustration.vue';
 import { computed, defineAsyncComponent, nextTick, ref } from 'vue';
 import { family, familyBrand, financeRelease, request, signIn, SecondFactor, type Book } from './lib/family';
-import { remember, remembered, embedded, activate, settingsSession } from './lib/familySettingsSession';
+import { remember, remembered, embedded, sameLogin, activate, settingsSession } from './lib/familySettingsSession';
 import { seed, palette, presets } from './lib/familyTheme';
 import { familyWorkspace } from './lib/familyNative';
 import type { UserProfileResponse } from './models/user';
@@ -16,7 +16,8 @@ const sessions = ref<string[]>([]);
 const token = computed(() => sessions.value[0] || '');
 const book = ref<Book>();
 const busy = ref(false);
-const error = ref('');
+const error = ref(sessionStorage.getItem('family.loginNotice')||'');
+sessionStorage.removeItem('family.loginNotice');
 const register = ref(false);
 const nickname=ref('');
 const mailLink=location.hash.match(/^#\/(resetpassword|verify_email)\?(.+)$/);
@@ -39,7 +40,11 @@ const layoutMode=()=>sessionStorage.getItem('family.mode') || (matchMedia(
     '(pointer: coarse) and (orientation: landscape) and (max-width: 1000px) and (max-height: 720px)'
 ).matches?'mobile':'desktop');
 
-async function load(){
+async function load(expected=''){
+    const profile=await request<UserProfileResponse>('v1/users/profile/get',token.value);
+    if(!profile?.username || (expected && !sameLogin(expected,profile.username))){
+        throw Error('返回的个人信息与登录账号不一致，已停止进入账本。请重新登录。');
+    }
     const rights=await family<AccessTools>(token.value,'tools',{action:'list'});
     const data=rights.finance||!rights.joined?await family<Book>(token.value,'book'):undefined;
     if (rights.joined) {
@@ -62,7 +67,6 @@ async function load(){
         return;
     }
     if(!data?.joined)throw new Error('无法打开家庭账本。');
-    const profile=await request<UserProfileResponse>('v1/users/profile/get',token.value);
     const mobile=layoutMode()==='mobile';
     const workspace=familyWorkspace(data,section=>{
         if(section==='退出'){void logout();return;}
@@ -92,6 +96,8 @@ async function load(){
 }
 async function logout(){
     const t=embedded?.readToken()||token.value;
+    embedded?.close();
+    sessionStorage.removeItem('family.transfer');
     if(remembered()===t)remember(null);
     const all=[t,...sessions.value.slice(1)];
     sessions.value=[];
@@ -106,6 +112,7 @@ async function run(work: () => Promise<void>): Promise<void> {
         await work();
     } catch (e) {
         error.value = e instanceof TypeError ? '暂时连接不上服务，请刷新核对结果。' : (e as Error).message;
+        if(!token.value && !register.value)password.value='';
         nextTick(() => document.querySelector('[role=alert]')?.scrollIntoView({ block: 'nearest' }));
     } finally {
         busy.value = false;
@@ -134,10 +141,21 @@ function login(): void {
         }
         ticket.value = passcode.value = '';
         recovery.value = false;
-        username.value = password.value = code.value = '';
+        const expected=username.value;
+        password.value = code.value = '';
 
         demoLogin.value=false;
-        await load();
+        try {
+            await load(expected);
+            username.value='';
+        } catch(e) {
+            const failed=token.value;
+            sessions.value=[];
+            book.value=undefined;
+            toolAccess.value=undefined;
+            if(failed)void request('logout',failed).catch(()=>{});
+            throw e;
+        }
     });
 }
 const transfer=sessionStorage.getItem('family.transfer');
@@ -145,12 +163,13 @@ sessionStorage.removeItem('family.transfer');
 demoLogin.value=!!transfer&&sessionStorage.getItem('family.demo')==='1';
 sessionStorage.removeItem('family.demo');
 const previous=transfer||remembered();
-if(previous&&!mailToken)run(async()=>{
+if(previous&&!mailToken&&!error.value)run(async()=>{
     sessions.value=[previous];
     stay.value=remembered()===previous;
     try { await load(); }
     catch(e){
         sessions.value=[];
+        book.value=undefined;toolAccess.value=undefined;
         if(!(e instanceof TypeError) && stay.value)remember(null);
         throw e;
     }
@@ -162,7 +181,7 @@ if(previous&&!mailToken)run(async()=>{
     <main :aria-busy="busy" :style="styles">
         <header>
             <button class="logo"><img :src="APPLICATION_LOGO_PATH" alt="" width="36" height="36">{{ brand }}</button>
-            <small class="notice">家庭财务管理 · V1.2</small>
+            <small class="notice">家庭财务管理 · V1.3</small>
 
             <button v-if="token" class="link" @click="logout">退出登录</button>
         </header>

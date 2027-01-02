@@ -1,4 +1,4 @@
-import { embedded } from '@/lib/familySettingsSession';
+import { embedded, returnToFamilyLogin } from '@/lib/familySettingsSession';
 import type { Router } from 'framework7/types';
 
 import { isUserLogined, isUserUnlocked } from '@/lib/userstate.ts';
@@ -65,6 +65,7 @@ function asyncResolve(component: unknown): (ctx: Router.RouteCallbackCtx) => voi
 function checkLogin({ router, resolve, reject }: { router: Router.Router, resolve: () => void, reject: () => void }): void {
     if (!isUserLogined()) {
         reject();
+        if (embedded) { returnToFamilyLogin(); return; }
         router.navigate('/login', {
             clearPreviousHistory: true,
             browserHistory: false
@@ -87,6 +88,7 @@ function checkLogin({ router, resolve, reject }: { router: Router.Router, resolv
 function checkLocked({ router, resolve, reject }: { router: Router.Router, resolve: () => void, reject: () => void }): void {
     if (!isUserLogined()) {
         reject();
+        if (embedded) { returnToFamilyLogin(); return; }
         router.navigate('/login', {
             clearPreviousHistory: true,
             browserHistory: false
@@ -107,6 +109,7 @@ function checkLocked({ router, resolve, reject }: { router: Router.Router, resol
 }
 
 function checkNotLogin({ router, resolve, reject }: { router: Router.Router, resolve: () => void, reject: () => void }): void {
+    if(embedded && !isUserLogined()){ reject(); returnToFamilyLogin(); return; }
     if (isUserLogined() && !isUserUnlocked()) {
         reject();
         router.navigate('/unlock', {

@@ -307,6 +307,7 @@ func startWebServer(c *core.CliContext) error {
 
 		if settings.FamilyFinanceVersion != "" {
 			apiRoute.GET("/shortcut/v1/options.json", bindApi(api.ShortcutOptions, config))
+			apiRoute.POST("/shortcut/v1/flow.json", bindApi(api.ShortcutFlow, config))
 			apiRoute.POST("/shortcut/v1/recognize.json", bindApi(api.ShortcutRecognize, config))
 			apiRoute.POST("/shortcut/v1/expense.json", bindApi(api.ShortcutExpense, config))
 			apiRoute.POST("/maintenance.json", bindApi(api.Maintenance, config))

@@ -1,4 +1,4 @@
-import { embedded } from '@/lib/familySettingsSession';
+import { embedded, returnToFamilyLogin } from '@/lib/familySettingsSession';
 import { type NavigationGuardReturn, createRouter, createWebHashHistory } from 'vue-router';
 
 import { isUserLogined, isUserUnlocked } from '@/lib/userstate.ts';
@@ -50,6 +50,7 @@ import ExchangeRatesListPage from '@/views/desktop/exchangerates/ListPage.vue';
 
 function checkLogin(): NavigationGuardReturn {
     if (!isUserLogined()) {
+        if (embedded) { returnToFamilyLogin(); return false; }
         return {
             path: '/login',
             replace: true
@@ -68,6 +69,7 @@ function checkLogin(): NavigationGuardReturn {
 
 function checkLocked(): NavigationGuardReturn {
     if (!isUserLogined()) {
+        if (embedded) { returnToFamilyLogin(); return false; }
         return {
             path: '/login',
             replace: true
@@ -85,6 +87,7 @@ function checkLocked(): NavigationGuardReturn {
 }
 
 function checkNotLogin(): NavigationGuardReturn {
+    if(embedded && !isUserLogined()){ returnToFamilyLogin(); return false; }
     if (isUserLogined() && !isUserUnlocked()) {
         return {
             path: '/unlock',

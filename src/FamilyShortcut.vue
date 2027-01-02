@@ -3,13 +3,14 @@ import { ref } from 'vue';
 import { family } from './lib/family';
 
 interface Status {
+    memberId:string;
     accounts: {id:string; name:string}[];
     selected: string[] | null;
     expires: number;
     suffix: string;
     active: boolean;
 }
-const props = defineProps<{token:string}>();
+const props = defineProps<{readToken:()=>string|null; memberId:string; username:string}>();
 const status = ref<Status>();
 const selected = ref<string[]>([]);
 const secret = ref('');
@@ -24,21 +25,33 @@ async function manage(action?: 'issue'|'revoke') {
     error.value = secret.value = '';
     confirm.value = undefined;
     try {
+        const token=props.readToken();
+        if(!token || !props.memberId || (action && status.value?.memberId!==props.memberId)){
+            throw Error('identity');
+        }
+        const expectedMember=props.memberId;
         if (action === 'issue') {
-            const result = await family<{token:string; suffix:string; expires:number}>(props.token, 'shortcut', {action, accounts:selected.value});
+            const result = await family<{token:string; suffix:string; expires:number}>(token, 'shortcut', {action, expectedMember, accounts:selected.value});
+            if(!props.readToken() || expectedMember!==props.memberId) throw Error('identity');
             secret.value = result.token;
-            status.value = {accounts:status.value!.accounts, selected:[...selected.value], active:true, suffix:result.suffix, expires:result.expires};
+            status.value = {memberId:expectedMember, accounts:status.value!.accounts, selected:[...selected.value], active:true, suffix:result.suffix, expires:result.expires};
         } else {
-            if (action) await family(props.token,'shortcut',{action});
-            const current = await family<Status>(props.token, 'shortcut');
+            if (action) await family(token,'shortcut',{action,expectedMember});
+            const current = await family<Status>(token, 'shortcut');
+            if(current.memberId!==expectedMember || props.memberId!==expectedMember || !props.readToken())throw Error('identity');
             // V1.1 returns null before the first grant and after revocation.
             const ids = current.selected ?? [];
             if (!Array.isArray(ids) || (current.active && !ids.length)) throw new Error('Invalid account selection');
             selected.value = current.accounts.filter(a => ids.includes(a.id)).map(a => a.id);
             status.value = current;
         }
-    } catch {
+    } catch (e) {
         status.value = undefined;
+        selected.value = [];
+        if(e instanceof Error && e.message==='identity'){
+            error.value='登录身份与授权成员不一致或会话已结束，请重新登录后核对。';
+            return;
+        }
         error.value = action === 'issue'
             ? '无法确认密钥是否生成。请重新查看授权状态，若新密钥未显示，请重新生成。'
             : '无法确认授权状态，请重新查看。';
@@ -49,6 +62,7 @@ async function manage(action?: 'issue'|'revoke') {
 </script>
 <template>
     <h3>快捷指令记支出</h3>
+    <p>当前登录账号 · {{ username }}</p>
     <p v-if="error" role="alert">{{error}}</p>
     <button v-if="!status" class="link" :disabled="busy" @click="manage()">管理个人授权</button>
     <template v-else>
@@ -59,7 +73,7 @@ async function manage(action?: 'issue'|'revoke') {
             <button @click="secret=''">已保存，隐藏密钥</button>
         </template>
         <template v-else-if="confirm">
-            <p>{{confirm==='revoke'?'撤销后快捷指令将无法记账。':'仅可读取所选账户名称、支出分类和受益人并新增支出。密钥有效期一年，原密钥立即失效。'}}</p>
+            <p>{{username}} · {{confirm==='revoke'?'撤销后快捷指令将无法记账。':'仅可读取所选账户名称、支出分类和受益人并新增支出。密钥有效期一年，原密钥立即失效。'}}</p>
             <button @click="manage(confirm)">确认{{confirm==='revoke'?'撤销':'生成'}}</button>
             <button class="link" @click="confirm=undefined">取消</button>
         </template>

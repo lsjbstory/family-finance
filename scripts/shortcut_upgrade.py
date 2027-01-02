@@ -1,4 +1,4 @@
-"""Verify an existing fictional grant across a 1.1 to 1.2 application swap."""
+"""Verify an existing fictional grant across a 1.1 or 1.2 to 1.3 application swap."""
 import sys
 from smoke import api, book, login
 if not __debug__ or sys.argv[2:] not in (['before','fiction-only'], ['after','fiction-only']):

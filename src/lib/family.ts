@@ -106,7 +106,8 @@ export async function request<T>(path: string, token: string, body?: object): Pr
     const response = await fetch('/api/' + path + '.json', {
         method: body ? 'POST' : 'GET', body: JSON.stringify(body), headers, cache: 'no-store', redirect: 'error'
     });
-    const result = await response.json();
+    const result = await response.json().catch(()=>{throw new Error('服务器响应异常，请稍后重试。')});
+    if(!result || typeof result.success!=='boolean')throw new Error('服务器响应异常，请稍后重试。');
     if (!response.ok || !result.success) {
         if (path === 'aa/guest') {
             if (response.status === 403) throw new Error('链接已失效或已在其他浏览器打开，请联系发起人重新邀请。');

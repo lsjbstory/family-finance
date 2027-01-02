@@ -231,7 +231,7 @@ import {
 import { getBasePath } from './web.ts';
 import logger from './logger.ts';
 
-import { embedded } from './familySettingsSession';
+import { embedded, sameLogin, returnToFamilyLogin } from './familySettingsSession';
 
 interface ApiRequestConfig extends AxiosRequestConfig {
     readonly headers: AxiosRequestHeaders;
@@ -321,11 +321,13 @@ axios.interceptors.response.use(response => {
             || errorCode === 202003 // current token is expired
             || errorCode === 202004 // current token type is invalid
             || errorCode === 202005 // current token requires two-factor authorization
+            || errorCode === 202007
             || errorCode === 202006 // current token does not require two-factor authorization
             || errorCode === 202012 // token is empty
         ) {
             clearCurrentTokenAndUserInfo(false);
-            location.reload();
+            if(embedded) returnToFamilyLogin();
+            else location.reload();
             return Promise.reject({ processed: true });
         }
     }
@@ -421,6 +423,11 @@ export default {
                 const data = response.data;
 
                 if (data && data.success && data.result && data.result.newToken) {
+                    if(embedded && data.result.user && !sameLogin(embedded.username,data.result.user.username)){
+                        returnToFamilyLogin();
+                        reject({processed:true});
+                        return;
+                    }
                     newToken = data.result.newToken;
                 } else {
                     newToken = getCurrentToken();
@@ -471,6 +478,10 @@ export default {
     },
     getProfile: async (): ApiResponsePromise<UserProfileResponse> => {
         const response=await axios.get<ApiResponse<UserProfileResponse>>('v1/users/profile/get.json');
+        if(embedded && response.data.result && !sameLogin(embedded.username,response.data.result.username)){
+            returnToFamilyLogin();
+            throw {processed:true};
+        }
         if(embedded?.workspace && response.data.result)Object.assign(response.data.result,{defaultAccountId:embedded.workspace.defaultId});
         return response;
     },

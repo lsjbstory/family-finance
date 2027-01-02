@@ -29,17 +29,18 @@ const accountTab=ref('资金核对');
 function invalidate(){
     transactions.updateStoreInvalidState({transactionList:true,reconciliationStatement:true,accountList:true,overview:true,statistics:true,explorer:true});
 }
-const token=computed(()=>embedded!.readToken()||'');
+const activeSession=embedded!;
+const currentToken=()=>activeSession.readToken()||'';
 const page=props.section.startsWith('流水:')?'明细':props.section;
 const tools=['AA 分账','家庭物品'].includes(page);
 const color=ref(seed.value);
-const stay=ref(remembered()===token.value);
+const stay=ref(remembered()===currentToken());
 const saved=ref(false);
 const styles=computed(()=>palette(seed.value,document.documentElement.classList.contains('dark')||!!document.querySelector('.v-theme--dark')).css);
 async function preferences(){
-    await family(token.value,'tools',{action:'theme',themeColor:color.value});
+    await family(currentToken(),'tools',{action:'theme',themeColor:color.value});
     seed.value=color.value;
-    if(!embedded!.protected && !embedded!.demo)remember(stay.value?token.value:null);
+    if(!embedded!.protected && !embedded!.demo)remember(stay.value?currentToken():null);
     saved.value=true;
 }
 const book = ref<Book>();
@@ -129,15 +130,15 @@ async function run(work: () => Promise<void>): Promise<void> {
 const dialog=ref<HTMLDialogElement>();
 async function load(){
     open();
-    if(tools)toolAccess.value=await family<AccessTools>(token.value,'tools',{action:'list'});
-    book.value=await workspace.refresh(token.value);
+    if(tools)toolAccess.value=await family<AccessTools>(currentToken(),'tools',{action:'list'});
+    book.value=await workspace.refresh(currentToken());
     settingsKey.value++;
 }
 async function refreshOpening() {
     invalidate();
     categories.updateTransactionCategoryListInvalidState(true);
     try {
-        const current=await workspace.refresh(token.value,true);
+        const current=await workspace.refresh(currentToken(),true);
         categories.replaceTransactionCategories(familyCategoryTree(current));
         book.value=current;
         settingsKey.value++;
@@ -161,7 +162,7 @@ function save(action: string, body: object, occurredAt = ''): void {
     run(async () => {
         let notice = '';
         try {
-            const result = await family<string|number>(token.value, action, body);
+            const result = await family<string|number>(currentToken(), action, body);
             invalidate();
             if (action === 'trades') {
                 notice = result===0 ? '流水号及内容相同，已跳过重复记录。' : result===-1 ? '已移除这条持仓明细。' : '已新增 '+result+' 条持仓明细，账户余额不变。';
@@ -185,7 +186,7 @@ function save(action: string, body: object, occurredAt = ''): void {
 function invite(m: Member): void {
     run(async () => {
         open('邀请加入', m.id);
-        invitation.value = await family(token.value, 'invite', { memberId: m.id });
+        invitation.value = await family(currentToken(), 'invite', { memberId: m.id });
     });
 }
 function submit(): void {
@@ -232,9 +233,9 @@ run(async()=>{
                 <small>{{ embedded?.demo?'虚构体验账号仅在本次使用。':embedded?.protected?'已开启应用锁，重新打开时请登录。':'仅在个人设备上勾选，登录到期或退出后需重新验证。' }}</small>
                 <button :disabled="busy">保存设置</button><small v-if="saved">已保存</small>
             </form>
-            <FamilyShortcut v-if="book?.joined && book.scope==='all' && !book.readOnly && !embedded?.demo" :key="book.me" :token="token" />
+            <FamilyShortcut v-if="book?.joined && book.scope==='all' && !book.readOnly && !embedded?.demo" :key="book.me" :member-id="book.me" :username="activeSession.username" :read-token="activeSession.readToken" />
         </section>
-        <FamilyTools v-else-if="tools && toolAccess && book" :tools="toolAccess" :tab="page" :token="token" :book="book" @refresh="invalidate();run(load)" @exit="workspace.open('记账')" />
+        <FamilyTools v-else-if="tools && toolAccess && book" :tools="toolAccess" :tab="page" :token="currentToken()" :book="book" @refresh="invalidate();run(load)" @exit="workspace.open('记账')" />
         <template v-else-if="book?.joined && view">
             <dialog ref="dialog" v-if="panel" :aria-label="panel" @cancel.prevent="open()">
             <p v-if="error" role="alert">{{ error }}</p>
@@ -302,7 +303,7 @@ run(async()=>{
             </div>
             <small v-if="book.scope !== 'all'">可见账户合计 · 所有金额、明细仅含授权范围</small>
                     <section v-if="book.admin && page==='成员权限'">
-                        <FamilyOpening :key="settingsKey" :token="token" @refresh="refreshOpening" />
+                        <FamilyOpening :key="settingsKey" :token="currentToken()" @refresh="refreshOpening" />
                         <div class="row"><h2>家庭成员与权限</h2><button class="link" @click="permissions()">＋ 添加成员</button></div>
                         <small>登录后的个人昵称可随时修改。真实姓名用于账务，物品和 AA 可选用昵称。朋友只参加 AA 时请发送活动链接，无需在这里添加。</small>
                         <div v-for="m in book.members" :key="m.id" class="line">

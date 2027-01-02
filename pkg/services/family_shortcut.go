@@ -18,8 +18,9 @@ import (
 
 type shortcutLock interface{ lockShortcutMember() }
 type ShortcutManagement struct {
-	Action   string   `json:"action"`
-	Accounts []string `json:"accounts"`
+	ExpectedMember string   `json:"expectedMember,omitempty"`
+	Action         string   `json:"action"`
+	Accounts       []string `json:"accounts"`
 }
 
 func (ShortcutManagement) lockShortcutMember() {}
@@ -34,6 +35,7 @@ type ShortcutChoice struct {
 	Group string `json:"group,omitempty"`
 }
 type ShortcutOptions struct {
+	MemberID      string           `json:"-"`
 	Accounts      []ShortcutChoice `json:"accounts"`
 	Categories    []ShortcutChoice `json:"categories"`
 	Beneficiaries []ShortcutChoice `json:"beneficiaries"`
@@ -61,6 +63,10 @@ func (f *FamilySession) ManageShortcut(r ShortcutManagement) (any, error) {
 	if f.me.MemberId <= 0 || f.me.Scope != "all" || f.me.ReadOnly {
 		return nil, errFamilyDenied
 	}
+	// Bind the confirmation to the member displayed by the client, even after a token refresh.
+	if r.ExpectedMember != "" && r.ExpectedMember != idText(f.me.MemberId) {
+		return nil, errFamilyDenied
+	}
 	var old models.FamilyShortcutGrant
 	found, err := f.sess.Where("member_id=? AND uid=? AND family_id=?", f.me.MemberId, f.uid, f.me.FamilyId).Get(&old)
 	if err != nil {
@@ -72,7 +78,7 @@ func (f *FamilySession) ManageShortcut(r ShortcutManagement) (any, error) {
 			old.Accounts = []string{}
 		}
 		accounts, err := f.shortcutAccounts(nil)
-		return map[string]any{"accounts": accounts, "selected": old.Accounts, "suffix": old.Suffix, "active": found && old.Expires > time.Now().Unix(), "expires": old.Expires}, err
+		return map[string]any{"memberId": idText(f.me.MemberId), "accounts": accounts, "selected": old.Accounts, "suffix": old.Suffix, "active": found && old.Expires > time.Now().Unix(), "expires": old.Expires}, err
 	}
 	if r.Action != "revoke" && r.Action != "issue" {
 		return nil, errs.ErrParameterInvalid
@@ -147,6 +153,7 @@ func UseShortcut(c core.Context, header string, expense *ShortcutExpense) (any, 
 
 func (f *FamilySession) shortcutOptions(allowed []string) (ShortcutOptions, error) {
 	var out ShortcutOptions
+	out.MemberID = idText(f.me.MemberId)
 	var err error
 	out.Accounts, err = f.shortcutAccounts(allowed)
 	if err != nil {

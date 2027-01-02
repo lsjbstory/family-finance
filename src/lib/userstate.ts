@@ -10,11 +10,20 @@ import { isString, isObject } from './common.ts';
 import { isEnableApplicationLock } from './settings.ts';
 import { clearAllUserCaches } from './cache.ts';
 import logger from './logger.ts';
-import { embedded } from './familySettingsSession.ts';
+import { bindUnlockedReader, embedded } from './familySettingsSession.ts';
 
-const localStorage = embedded?.local ?? globalThis.localStorage;
-const sessionStorage = embedded?.session ?? globalThis.sessionStorage;
-if (embedded) embedded.readToken = () => isUserUnlocked() ? getCurrentToken() : null;
+// Modules may be evaluated before the family login finishes. Resolve on each access.
+function activeStorage(scope: 'local' | 'session') {
+    const current = () => embedded?.[scope] ?? (scope==='local' ? globalThis.localStorage : globalThis.sessionStorage);
+    return {
+        getItem: (k:string) => current().getItem(k),
+        setItem: (k:string,v:string) => current().setItem(k,v),
+        removeItem: (k:string) => current().removeItem(k)
+    };
+}
+const localStorage = activeStorage('local');
+const sessionStorage = activeStorage('session');
+bindUnlockedReader(() => isUserUnlocked() ? getCurrentToken() : null);
 
 const appLockSecretBaseStringPrefix: string = 'EBK_LOCK_SECRET_';
 

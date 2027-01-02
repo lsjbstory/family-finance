@@ -25,7 +25,7 @@ import {
 
 import { embedded } from './familySettingsSession.ts';
 
-const settingsLocalStorageKey: string = embedded ? 'family_preferences_' + embedded.username : 'ebk_app_settings';
+const settingsLocalStorageKey = () => embedded ? 'family_preferences_' + embedded.username : 'ebk_app_settings';
 const currentLanguageSessionStorageKey: string = 'ebk_current_language';
 const languageMessagesLocalStorageKey: string = 'ebk_language_messages';
 const languagePreviewSessionStorageKeyPrefix: string = 'ebk_language_preview_';
@@ -39,7 +39,7 @@ export interface SessionLanguagePreview {
 
 function getStoredApplicationSettings(): BaseApplicationSetting {
     try {
-        const storageData = localStorage.getItem(settingsLocalStorageKey) || '{}';
+        const storageData = localStorage.getItem(settingsLocalStorageKey()) || '{}';
         const settings = JSON.parse(storageData);
         // A fresh family login has no persisted token to unlock.
         if (embedded) {
@@ -72,7 +72,7 @@ export function getLocaleDefaultSettings(): LocaleDefaultSettings {
 function updateApplicationSettings(settings: ApplicationSettings): void {
     if (embedded) embedded.protected = settings.applicationLock;
     const storageData = JSON.stringify(settings);
-    return localStorage.setItem(settingsLocalStorageKey, storageData);
+    return localStorage.setItem(settingsLocalStorageKey(), storageData);
 }
 
 export function updateApplicationSettingsValue(key: ApplicationSettingKey, value: ApplicationSettingValue): void {
@@ -133,7 +133,7 @@ export function isEnableAnimate(): boolean {
 }
 
 export function clearSettings(): void {
-    localStorage.removeItem(settingsLocalStorageKey);
+    localStorage.removeItem(settingsLocalStorageKey());
 }
 
 export function getAllLanguageMessagesCache(): LanguageMessagesCacheEntry[] {

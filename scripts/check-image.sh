@@ -43,21 +43,24 @@ start(){
 }
 if [[ -n "$legacy" ]]; then
  start test "$legacy"
- if [[ "${3:-1.0}" == 1.1 ]]; then
+ if [[ "${3:-1.0}" == 1.[12] ]]; then
   python3 -B scripts/shortcut_upgrade.py "${port##*:}" before fiction-only
  fi
  docker rm -f "$id-web" >/dev/null
  if [[ "${3:-1.0}" == 1.0 ]]; then
   docker exec -i "$id-db" sh -c 'mariadb -u family_finance -p"$MARIADB_PASSWORD" family_finance' < release/finance/shortcut-1.1.sql
- elif [[ "$3" != 1.1 ]]; then exit 1; fi
+ elif [[ "$3" != 1.[12] ]]; then exit 1; fi
  start verify
- if [[ "${3:-1.0}" == 1.1 ]]; then
+ if [[ "${3:-1.0}" == 1.[12] ]]; then
   python3 -B scripts/shortcut_upgrade.py "${port##*:}" after fiction-only
  fi
 else
  start test
 fi
 python3 -B scripts/shortcut_smoke.py "${port##*:}" fiction-only
+if [[ -n "${FF_JOINT_CHECK:-}" ]]; then
+  python3 -B "$FF_JOINT_CHECK" "${port##*:}" fiction-only
+fi
 docker rm -f "$id-web" >/dev/null
 docker restart "$id-db" >/dev/null
 ready docker exec "$id-db" healthcheck.sh --connect --innodb_initialized
