@@ -4,7 +4,7 @@ import { family } from './lib/family';
 
 interface Status {
     accounts: {id:string; name:string}[];
-    selected: string[];
+    selected: string[] | null;
     expires: number;
     suffix: string;
     active: boolean;
@@ -30,12 +30,18 @@ async function manage(action?: 'issue'|'revoke') {
             status.value = {accounts:status.value!.accounts, selected:[...selected.value], active:true, suffix:result.suffix, expires:result.expires};
         } else {
             if (action) await family(props.token,'shortcut',{action});
-            status.value = await family<Status>(props.token,'shortcut');
-            selected.value = status.value.accounts.filter(a => status.value!.selected.includes(a.id)).map(a => a.id);
+            const current = await family<Status>(props.token, 'shortcut');
+            // V1.1 returns null before the first grant and after revocation.
+            const ids = current.selected ?? [];
+            if (!Array.isArray(ids) || (current.active && !ids.length)) throw new Error('Invalid account selection');
+            selected.value = current.accounts.filter(a => ids.includes(a.id)).map(a => a.id);
+            status.value = current;
         }
     } catch {
         status.value = undefined;
-        error.value = '无法确认授权状态，请重新查看。若新密钥未显示，请重新生成。';
+        error.value = action === 'issue'
+            ? '无法确认密钥是否生成。请重新查看授权状态，若新密钥未显示，请重新生成。'
+            : '无法确认授权状态，请重新查看。';
     } finally {
         busy.value = false;
     }

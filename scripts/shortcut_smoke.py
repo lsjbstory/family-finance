@@ -24,6 +24,9 @@ permissions=dict(memberId=second['me'],scope='all',readOnly=False)
 api('v1/family/permission',dict(permissions,scope='own'),a)
 api(manage,dict(action='issue',accounts=[other]),b,False)
 api('v1/family/permission',permissions,a)
+for member in (a, b):
+    status = api(manage, None, member)
+    assert status['accounts'] and status['selected'] == [] and not status['active']
 ka, kb = issue(a,[account]), issue(b,[other])
 assert ka != kb
 assert ka not in str(api(manage,None,a))
@@ -76,6 +79,7 @@ ka=issue(a,[account])
 api(options,None,old,False)
 assert post(p)['replayed']
 api(manage,dict(action='revoke'),a)
+assert api(manage,None,a)['selected'] == []
 api(options,None,ka,False)
 api(options,None,kb)
 api(manage,dict(action='revoke'),b)

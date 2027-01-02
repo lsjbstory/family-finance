@@ -67,6 +67,10 @@ func (f *FamilySession) ManageShortcut(r ShortcutManagement) (any, error) {
 		return nil, err
 	}
 	if r.Action == "status" {
+		// A member without a grant must receive an empty JSON array, not null.
+		if old.Accounts == nil {
+			old.Accounts = []string{}
+		}
 		accounts, err := f.shortcutAccounts(nil)
 		return map[string]any{"accounts": accounts, "selected": old.Accounts, "suffix": old.Suffix, "active": found && old.Expires > time.Now().Unix(), "expires": old.Expires}, err
 	}

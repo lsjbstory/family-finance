@@ -4,7 +4,7 @@ import hashlib, json, gzip, io, tarfile, sys
 
 base = Path(__file__).resolve().parents[2]
 program, web, output, ca = map(Path, sys.argv[1:])
-version = "1.1"
+version = "1.2"
 tag = "lsjbstory/family-finance:" + version
 files = {'etc/ssl/certs/ca-certificates.crt':ca,'app/finance': program, 'app/finance.ini': base / 'release/finance/finance.ini', 'app/LICENSE': base / 'LICENSE'}
 for folder, name in ((web, 'public'), (base/'templates', 'templates')):

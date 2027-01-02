@@ -1,7 +1,7 @@
 name: family-finance
 services:
   family-finance:
-    image: lsjbstory/family-finance:1.1
+    image: lsjbstory/family-finance:1.2
     container_name: family-finance
     pull_policy: missing
     restart: unless-stopped

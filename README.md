@@ -1,8 +1,12 @@
-# Family Finance V1.1
+# Family Finance V1.2
 
 Family Finance 是基于 [ezBookkeeping](https://github.com/mayswind/ezbookkeeping) 的自托管家庭财务应用。家庭成员可以在手机、平板和电脑浏览器中使用同一本账，按权限管理账户、记录收支和转账、查看四张报表，也可以使用 AA 分账和家庭物品管理。
 
 本项目沿用 MIT 许可证。请保留 [LICENSE](LICENSE) 和上游版权声明。[UPSTREAM.md](UPSTREAM.md) 仅作上游资料参考，安装本应用请使用以下步骤。
+
+## 从 V1.1 升级
+
+V1.2 修复首次打开快捷指令授权和撤销后重新打开时的空列表错误，保留已有授权。停止应用写入并备份数据库、配置、data 和 storage。保持端口、挂载及密钥不变，镜像切换到 `lsjbstory/family-finance:1.2` 后重建应用容器。无需执行 SQL。刷新页面后核对余额和授权账户列表。
 
 ## 已有 V1.0 安装请先看这里
 
@@ -10,7 +14,7 @@ Family Finance 是基于 [ezBookkeeping](https://github.com/mayswind/ezbookkeepi
 
 1. 先在隔离副本验证恢复和升级。正式操作前停止应用，暂停其他写入，备份同一时点的完整专用数据库、data、storage、环境配置及旧镜像，保留异机副本。
 2. 确认当前选择的是本应用专用库，核实 finance_install 中 id 为 1 的记录版本为 1，实例和表数量匹配。确认 V1.0 已包含真实姓名、物品归属和 AA 名单字段。在支持 DELIMITER 的 MariaDB 客户端中从文件执行 [shortcut-1.1.sql](release/finance/shortcut-1.1.sql)。发布附件中同名文件可直接使用。脚本新增两张表，内部版本变为 2，表数增加 2。DDL 不保证整体回滚，失败请停止并恢复完整备份。
-3. 保留原配置、挂载和端口，镜像改为固定标签 `lsjbstory/family-finance:1.1`。按需配置下方可选识别服务。重新创建应用容器，核对登录页版本、账户、余额、成员、流水和附件，重启复核。发现初始化提示、空账或不一致时暂停写入，按同一备份点恢复旧镜像、数据库、配置及目录。
+3. 保留原配置、挂载和端口，镜像改为固定标签 `lsjbstory/family-finance:1.2`。按需配置下方可选识别服务。重新创建应用容器，核对登录页版本、账户、余额、成员、流水和附件，重启复核。发现初始化提示、空账或不一致时暂停写入，按同一备份点恢复旧镜像、数据库、配置及目录。
 
 ## 快捷指令个人授权
 
@@ -31,7 +35,7 @@ Family Finance 是基于 [ezBookkeeping](https://github.com/mayswind/ezbookkeepi
 ## 准备环境
 
 - 示例面向 Docker Compose 和已有 MariaDB，已验证 MariaDB 11.4。离线镜像适用于 Linux amd64。Apple Silicon 运行该镜像需要支持 amd64 模拟的容器环境。
-- 安装目录、容器名和数据库应独立。示例项目和容器均为 `family-finance`，镜像固定为 `lsjbstory/family-finance:1.1`。同名容器、端口或目录已在使用时请先核实用途。
+- 安装目录、容器名和数据库应独立。示例项目和容器均为 `family-finance`，镜像固定为 `lsjbstory/family-finance:1.2`。同名容器、端口或目录已在使用时请先核实用途。
 - 在已有 MariaDB 上新建独立的 utf8mb4 空库 `family_finance` 和专用账号，仅授权该库。不要使用 root 或重建共享数据库服务。
 - 准备实际的数据库地址和端口。示例中的 3307 是宿主机示例端口。应用容器内的 localhost 指向应用本身。
 - 确认 8072 端口未占用。示例映射到宿主机所有接口，请先通过防火墙限制在可信内网。外网访问应使用 HTTPS，勿将数据库端口暴露到公网。
@@ -43,7 +47,7 @@ Family Finance 是基于 [ezBookkeeping](https://github.com/mayswind/ezbookkeepi
 
    ```sh
    shasum -a 256 -c SHA256SUMS
-   docker load -i family-finance-1.1.tar.gz
+   docker load -i family-finance-1.2.tar.gz
    ```
 
 3. 在含有 `.env` 和 `compose.yaml` 的专用目录执行以下命令。离线模式使用 `--pull never` 防止意外拉取。
@@ -54,7 +58,7 @@ Family Finance 是基于 [ezBookkeeping](https://github.com/mayswind/ezbookkeepi
    docker compose ps
    ```
 
-4. 从内网浏览器打开服务器的 8072 端口，确认登录页显示 **家庭财务管理 · V1.1**。进入「系统管理」，用初始密码登录并修改管理密码。清空 `.env` 中的 `INITIAL_PASSWORD` 值，保留其他配置和目录，重新执行启动命令。确认新管理密码有效。
+4. 从内网浏览器打开服务器的 8072 端口，确认登录页显示 **家庭财务管理 · V1.2**。进入「系统管理」，用初始密码登录并修改管理密码。清空 `.env` 中的 `INITIAL_PASSWORD` 值，保留其他配置和目录，重新执行启动命令。确认新管理密码有效。
 5. 系统管理员为首位家庭管理员指定账号和昵称并签发临时密码。首位成员点击「首次登录或受邀注册」，使用相同账号、昵称和临时密码设置个人密码。临时密码与账号绑定，有效期 24 小时。系统管理与日常记账使用不同身份。
 6. 首位成员激活后再添加其他成员。检查昵称、权限和空账状态。重启后核实可以再次登录。邮件找回属于可选功能，按部署示例配置 HTTPS 地址和 SMTP 后还需验证个人邮箱。
 
@@ -96,7 +100,7 @@ Family Finance 是基于 [ezBookkeeping](https://github.com/mayswind/ezbookkeepi
 源码仓库名为 `lsjbstory/family-finance`。在干净源码目录使用 Dockerfile 构建本地镜像，无需推送。
 
 ```sh
-docker build --platform linux/amd64 -t local/family-finance:1.1 .
+docker build --platform linux/amd64 -t local/family-finance:1.2 .
 npm ci
 npm test
 go test ./... -count=1
@@ -105,7 +109,7 @@ go test ./... -count=1
 Go 全量测试包含访问第三方汇率服务的联网用例。仅运行本地部分时可追加 `-skip '^TestExchangeRatesApiLatestExchangeRateHandler_'`。使用 Go 1.27.4、Node.js 24 和已准备好的本地 MariaDB 11.4 镜像，可执行以下隔离测试。
 
 ```sh
-bash scripts/check-image.sh local/family-finance:1.1
+bash scripts/check-image.sh local/family-finance:1.2
 ```
 
 测试脚本会创建临时数据库并写入虚构数据。禁止指向已有账本。请勿将私人配置、真实 Excel、数据库或附件放入源码和镜像。
